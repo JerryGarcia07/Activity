@@ -239,6 +239,75 @@ export function clampResizedEndMinutes(
   return Math.max(minEnd, Math.min(MINUTES_PER_DAY, snapped));
 }
 
+export interface WeeklyProgressSummary {
+  total: number;
+  completed: number;
+  percentage: number;
+  message: string;
+  isComplete: boolean;
+}
+
+/**
+ * Calcula el progreso semanal considerando únicamente las programaciones
+ * cuya fecha cae dentro de los días de la semana visible.
+ */
+export function computeWeeklyProgress(
+  schedules: TaskScheduleInstance[],
+  weekDays: WeekDayInfo[]
+): WeeklyProgressSummary {
+  if (weekDays.length === 0) {
+    return {
+      total: 0,
+      completed: 0,
+      percentage: 0,
+      message:
+        'Aún no tienes tareas programadas esta semana. Agrega o arrastra tareas desde "TAREAS DISPONIBLES".',
+      isComplete: false,
+    };
+  }
+
+  const weekDates = new Set(weekDays.map((day) => day.isoDate));
+  const weekSchedules = schedules.filter((s) => weekDates.has(s.scheduledDate));
+  const total = weekSchedules.length;
+  const completed = weekSchedules.filter(
+    (s) => s.status === 'completed'
+  ).length;
+
+  if (total === 0) {
+    return {
+      total: 0,
+      completed: 0,
+      percentage: 0,
+      message:
+        'Aún no tienes tareas programadas esta semana. Agrega o arrastra tareas desde "TAREAS DISPONIBLES".',
+      isComplete: false,
+    };
+  }
+
+  const percentage = Math.round((completed / total) * 100);
+  const isComplete = completed === total;
+
+  let message: string;
+  if (isComplete) {
+    message =
+      '¡Felicidades! Completaste todas tus tareas de la semana. ¡Sigue con ese ritmo!';
+  } else if (percentage >= 50) {
+    message = '¡Vas muy bien! Cada tarea completada te acerca a tu meta.';
+  } else if (percentage >= 1) {
+    message = '¡Buen comienzo! Ya diste el primer paso, sigue así.';
+  } else {
+    message = '¡Hoy es un gran día para empezar! Completa tu primera tarea.';
+  }
+
+  return {
+    total,
+    completed,
+    percentage,
+    message,
+    isComplete,
+  };
+}
+
 export interface PositionedSchedule {
   schedule: TaskScheduleInstance;
   startMinutes: number;

@@ -39,3 +39,18 @@
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(100, 116, 139, 0.65);
 }
+
+@keyframes confetti-pop {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--tx, 0px), var(--ty, -42px), 0) rotate(var(--rot, 180deg)) scale(0.7);
+  }
+}
+
+.animate-confetti-pop {
+  animation: confetti-pop 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}

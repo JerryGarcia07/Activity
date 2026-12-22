@@ -186,7 +186,6 @@ export function App() {
               schedules={allSchedules}
               isMobilePanelOpen={isMobileTasksPanelOpen}
               onCloseMobilePanel={() => setIsMobileTasksPanelOpen(false)}
-              onCreateTask={createTask}
               onCreateScheduleInstance={createScheduleInstance}
               onUpdateScheduleInstance={updateScheduleInstance}
               onToggleScheduleStatus={(s) => void toggleScheduleStatus(s)}

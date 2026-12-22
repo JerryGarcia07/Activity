@@ -5,6 +5,7 @@ import {
   calculateDroppedSchedule,
   clampResizedEndMinutes,
   computeDayOverlapLayout,
+  computeWeeklyProgress,
   formatWeekRangeLabel,
   getMondayOfWeek,
   getWeekDays,
@@ -147,5 +148,93 @@ describe('Cálculos de calendario semanal (lunes-domingo) e intervalos Drag & Dr
 
     const crossMonth = getWeekDays(new Date(2027, 2, 29));
     expect(formatWeekRangeLabel(crossMonth)).toBe('29 mar – 4 abr 2027');
+  });
+
+  it('calcula progreso semanal solo para la semana visible y devuelve mensajes motivacionales correctos', () => {
+    const weekDays = getWeekDays(new Date(2026, 11, 21)); // 21..27 dic 2026
+    const makeSchedule = (
+      id: string,
+      scheduledDate: string,
+      status: 'pending' | 'completed'
+    ): TaskScheduleInstance => ({
+      id,
+      taskId: 't1',
+      title: 'Tarea',
+      description: null,
+      taskType: 'single',
+      scheduledDate,
+      startTime: '09:00',
+      endTime: '10:00',
+      status,
+      createdAt: '2026-12-21T10:00:00Z',
+    });
+
+    // 0 de 0 (ignora tareas de otra semana)
+    const empty = computeWeeklyProgress(
+      [makeSchedule('other', '2026-12-14', 'completed')],
+      weekDays
+    );
+    expect(empty.total).toBe(0);
+    expect(empty.completed).toBe(0);
+    expect(empty.percentage).toBe(0);
+    expect(empty.isComplete).toBe(false);
+    expect(empty.message).toMatch(/TAREAS DISPONIBLES/i);
+
+    // 0%
+    const zero = computeWeeklyProgress(
+      [
+        makeSchedule('1', '2026-12-21', 'pending'),
+        makeSchedule('2', '2026-12-22', 'pending'),
+        makeSchedule('3', '2026-12-23', 'pending'),
+      ],
+      weekDays
+    );
+    expect(zero.percentage).toBe(0);
+    expect(zero.message).toBe(
+      '¡Hoy es un gran día para empezar! Completa tu primera tarea.'
+    );
+
+    // 1% - 49% (1 de 3 = 33%)
+    const low = computeWeeklyProgress(
+      [
+        makeSchedule('1', '2026-12-21', 'completed'),
+        makeSchedule('2', '2026-12-22', 'pending'),
+        makeSchedule('3', '2026-12-23', 'pending'),
+      ],
+      weekDays
+    );
+    expect(low.percentage).toBe(33);
+    expect(low.message).toBe(
+      '¡Buen comienzo! Ya diste el primer paso, sigue así.'
+    );
+
+    // 50% - 99% (2 de 3 = 67%)
+    const mid = computeWeeklyProgress(
+      [
+        makeSchedule('1', '2026-12-21', 'completed'),
+        makeSchedule('2', '2026-12-22', 'completed'),
+        makeSchedule('3', '2026-12-23', 'pending'),
+      ],
+      weekDays
+    );
+    expect(mid.percentage).toBe(67);
+    expect(mid.message).toBe(
+      '¡Vas muy bien! Cada tarea completada te acerca a tu meta.'
+    );
+
+    // 100% (3 de 3)
+    const full = computeWeeklyProgress(
+      [
+        makeSchedule('1', '2026-12-21', 'completed'),
+        makeSchedule('2', '2026-12-22', 'completed'),
+        makeSchedule('3', '2026-12-23', 'completed'),
+      ],
+      weekDays
+    );
+    expect(full.percentage).toBe(100);
+    expect(full.isComplete).toBe(true);
+    expect(full.message).toBe(
+      '¡Felicidades! Completaste todas tus tareas de la semana. ¡Sigue con ese ritmo!'
+    );
   });
 });

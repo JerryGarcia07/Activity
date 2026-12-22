@@ -16,7 +16,6 @@ import {
 import { Clock, GripVertical, Repeat2 } from 'lucide-react';
 import {
   CreateScheduleInstancePayload,
-  CreateTaskPayload,
   Task,
   TaskScheduleInstance,
   TaskType,
@@ -32,6 +31,7 @@ import {
 import { getTaskColorScheme } from '../../utils/taskColors';
 import { PendingTasksPanel } from './PendingTasksPanel';
 import { DropPreviewState, WeeklyCalendarGrid } from './WeeklyCalendarGrid';
+import { WeeklyProgressBar } from './WeeklyProgressBar';
 
 interface WeeklyPlannerProps {
   weekDays: WeekDayInfo[];
@@ -39,7 +39,6 @@ interface WeeklyPlannerProps {
   schedules: TaskScheduleInstance[];
   isMobilePanelOpen: boolean;
   onCloseMobilePanel: () => void;
-  onCreateTask: (payload: CreateTaskPayload) => Promise<unknown>;
   onCreateScheduleInstance: (
     taskId: string,
     payload: CreateScheduleInstancePayload,
@@ -96,7 +95,6 @@ export function WeeklyPlanner({
   schedules,
   isMobilePanelOpen,
   onCloseMobilePanel,
-  onCreateTask,
   onCreateScheduleInstance,
   onUpdateScheduleInstance,
   onToggleScheduleStatus,
@@ -339,22 +337,24 @@ export function WeeklyPlanner({
       onDragCancel={handleDragCancel}
     >
       <div className="flex flex-1 flex-row min-h-0 overflow-hidden">
-        <WeeklyCalendarGrid
-          weekDays={weekDays}
-          schedules={schedules}
-          dropPreview={dropPreview}
-          onToggleStatus={onToggleScheduleStatus}
-          onEditSchedule={onEditSchedule}
-          onDeleteSchedule={onDeleteSchedule}
-          onResizeSchedule={handleResizeSchedule}
-        />
+        <div className="flex flex-1 flex-col min-w-0 min-h-0 overflow-hidden">
+          <WeeklyProgressBar weekDays={weekDays} schedules={schedules} />
+          <WeeklyCalendarGrid
+            weekDays={weekDays}
+            schedules={schedules}
+            dropPreview={dropPreview}
+            onToggleStatus={onToggleScheduleStatus}
+            onEditSchedule={onEditSchedule}
+            onDeleteSchedule={onDeleteSchedule}
+            onResizeSchedule={handleResizeSchedule}
+          />
+        </div>
 
         <PendingTasksPanel
           tasks={tasks}
           draggedCalendarTaskType={draggedCalendarTaskType}
           isMobileOpen={isMobilePanelOpen}
           onCloseMobile={onCloseMobilePanel}
-          onQuickCreate={onCreateTask}
           onToggleStatus={onToggleTaskStatus}
           onQuickSchedule={onQuickScheduleTask}
           onEditTask={onEditTask}

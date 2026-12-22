@@ -1,4 +1,4 @@
-import { FormEvent, useState } from 'react';
+import { useState } from 'react';
 import { useDraggable, useDroppable } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
 import {
@@ -7,12 +7,11 @@ import {
   GripVertical,
   Inbox,
   Pencil,
-  Plus,
   Repeat2,
   Trash2,
   X,
 } from 'lucide-react';
-import { CreateTaskPayload, Task, TaskType } from '../../types/task';
+import { Task, TaskType } from '../../types/task';
 import { getTaskColorScheme } from '../../utils/taskColors';
 
 interface DraggablePoolCardProps {
@@ -161,7 +160,6 @@ interface PendingTasksPanelProps {
   draggedCalendarTaskType: TaskType | null;
   isMobileOpen: boolean;
   onCloseMobile: () => void;
-  onQuickCreate: (payload: CreateTaskPayload) => Promise<unknown>;
   onToggleStatus: (task: Task) => void;
   onQuickSchedule: (task: Task) => void;
   onEditTask: (task: Task) => void;
@@ -175,16 +173,12 @@ export function PendingTasksPanel({
   draggedCalendarTaskType,
   isMobileOpen,
   onCloseMobile,
-  onQuickCreate,
   onToggleStatus,
   onQuickSchedule,
   onEditTask,
   onDeleteTask,
 }: PendingTasksPanelProps) {
-  const [quickTitle, setQuickTitle] = useState('');
-  const [quickType, setQuickType] = useState<TaskType>('single');
   const [poolFilter, setPoolFilter] = useState<PoolFilter>('all');
-  const [isAdding, setIsAdding] = useState(false);
 
   const { setNodeRef, isOver } = useDroppable({
     id: 'pending-pool',
@@ -211,20 +205,6 @@ export function PendingTasksPanel({
         : unscheduledPending.length;
 
   const isDraggingFromCalendar = draggedCalendarTaskType !== null;
-
-  const handleQuickSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    const trimmed = quickTitle.trim();
-    if (!trimmed || isAdding) return;
-
-    setIsAdding(true);
-    try {
-      await onQuickCreate({ title: trimmed, taskType: quickType });
-      setQuickTitle('');
-    } finally {
-      setIsAdding(false);
-    }
-  };
 
   const panelBody = (
     <div
@@ -260,77 +240,8 @@ export function PendingTasksPanel({
         </button>
       </div>
 
-      {/* Creación rápida independiente de los filtros */}
-      <form
-        onSubmit={handleQuickSubmit}
-        className="px-3.5 pt-3 pb-2.5 border-b border-slate-100/90 space-y-2 shrink-0"
-      >
-        <div className="flex items-center gap-1.5">
-          <input
-            type="text"
-            value={quickTitle}
-            onChange={(e) => setQuickTitle(e.target.value)}
-            placeholder={
-              quickType === 'reusable'
-                ? 'Nueva tarea reutilizable...'
-                : 'Añadir tarea única...'
-            }
-            maxLength={200}
-            className="flex-1 min-w-0 rounded-xl border border-slate-200/90 bg-slate-50/80 px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/15 focus:outline-none"
-          />
-          <button
-            type="submit"
-            disabled={!quickTitle.trim() || isAdding}
-            className="inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm hover:bg-indigo-700 disabled:opacity-40"
-            title="Añadir tarea"
-            aria-label="Añadir tarea rápida"
-          >
-            <Plus className="h-4 w-4" />
-          </button>
-        </div>
-
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[10.5px] font-medium text-slate-400 shrink-0">
-            Crear como:
-          </span>
-          <div
-            className="flex items-center gap-1 rounded-lg bg-slate-100/90 p-0.5 flex-1"
-            role="group"
-            aria-label="Tipo de nueva tarea"
-          >
-            <button
-              type="button"
-              onClick={() => setQuickType('single')}
-              data-testid="quick-type-single"
-              aria-pressed={quickType === 'single'}
-              className={`flex-1 rounded-md py-1 text-[10.5px] font-semibold transition-all ${
-                quickType === 'single'
-                  ? 'bg-white text-slate-900 shadow-soft'
-                  : 'text-slate-500 hover:text-slate-700'
-              }`}
-            >
-              Única
-            </button>
-            <button
-              type="button"
-              onClick={() => setQuickType('reusable')}
-              data-testid="quick-type-reusable"
-              aria-pressed={quickType === 'reusable'}
-              className={`flex-1 inline-flex items-center justify-center gap-1 rounded-md py-1 text-[10.5px] font-semibold transition-all ${
-                quickType === 'reusable'
-                  ? 'bg-white text-indigo-700 shadow-soft'
-                  : 'text-slate-500 hover:text-slate-700'
-              }`}
-            >
-              <Repeat2 className="h-3 w-3" />
-              Reutilizable
-            </button>
-          </div>
-        </div>
-      </form>
-
-      {/* Filtros independientes de visualización de la lista */}
-      <div className="px-3.5 pt-2.5 pb-1 shrink-0">
+      {/* Filtros de visualización de la lista */}
+      <div className="px-3.5 pt-3 pb-1 shrink-0">
         <div
           className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100/90 p-1"
           role="tablist"

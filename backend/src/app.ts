@@ -2,7 +2,9 @@ import cors from 'cors';
 import express from 'express';
 import { checkDatabaseConnection } from './config/database';
 import { env } from './config/env';
+import { requireAuth } from './middlewares/authMiddleware';
 import { errorHandler } from './middlewares/errorHandler';
+import { authRouter } from './modules/auth/auth.routes';
 import { taskRouter } from './modules/tasks/task.routes';
 
 export function createApp() {
@@ -28,6 +30,7 @@ export function createApp() {
         callback(new Error(`Origen no permitido por CORS: ${origin}`));
       },
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+      allowedHeaders: ['Content-Type', 'Authorization'],
     })
   );
 
@@ -48,7 +51,11 @@ export function createApp() {
     }
   });
 
-  app.use('/api/tasks', taskRouter);
+  // Rutas públicas y /me de autenticación
+  app.use('/api/auth', authRouter);
+
+  // Todas las rutas de tareas están protegidas y aisladas por usuario autenticado
+  app.use('/api/tasks', requireAuth, taskRouter);
 
   app.use(errorHandler);
 

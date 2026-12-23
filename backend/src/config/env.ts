@@ -7,6 +7,12 @@ export const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   port: Number(process.env.PORT || 3001),
   corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:5173',
+  jwtSecret:
+    process.env.JWT_SECRET ||
+    (process.env.NODE_ENV === 'test'
+      ? 'planifica_test_jwt_secret_key_only_for_automated_tests'
+      : ''),
+  jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   db: {
     host: process.env.DB_HOST || 'localhost',
     port: Number(process.env.DB_PORT || 5432),

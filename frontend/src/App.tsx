@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AlertCircle, Loader2, RefreshCw } from 'lucide-react';
+import { AlertCircle, CalendarDays, Loader2, RefreshCw } from 'lucide-react';
+import { AuthScreen } from './components/auth/AuthScreen';
 import { WeeklyPlanner } from './components/calendar/WeeklyPlanner';
 import { Header } from './components/layout/Header';
 import { Sidebar } from './components/layout/Sidebar';
@@ -14,7 +15,9 @@ import {
 import { TaskFormModal } from './components/tasks/TaskFormModal';
 import { TaskListView } from './components/tasks/TaskListView';
 import { ToastContainer } from './components/ui/ToastContainer';
+import { useAuth } from './context/AuthContext';
 import { useTasks } from './hooks/useTasks';
+import { AuthUser } from './types/auth';
 import { ActiveSection, Task, TaskScheduleInstance } from './types/task';
 import {
   addDays,
@@ -27,6 +30,36 @@ import {
 } from './utils/calendar';
 
 export function App() {
+  const { user, isAuthLoading, logout } = useAuth();
+
+  if (isAuthLoading) {
+    return (
+      <div className="flex h-dvh w-screen flex-col items-center justify-center gap-3 bg-[#F6F7FA] text-slate-600">
+        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/25">
+          <CalendarDays className="h-5 w-5" />
+        </div>
+        <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
+          <Loader2 className="h-4 w-4 animate-spin text-indigo-500" />
+          Verificando sesión...
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <AuthScreen />;
+  }
+
+  return <AuthenticatedPlannerApp user={user} onLogout={logout} />;
+}
+
+function AuthenticatedPlannerApp({
+  user,
+  onLogout,
+}: {
+  user: AuthUser;
+  onLogout: () => void;
+}) {
   const {
     tasks,
     allSchedules,
@@ -45,7 +78,7 @@ export function App() {
     deleteScheduleInstance,
     toggleTaskStatus,
     deleteTask,
-  } = useTasks();
+  } = useTasks(user.id);
 
   const [activeSection, setActiveSection] = useState<ActiveSection>('planner');
   const [currentWeekMonday, setCurrentWeekMonday] = useState<Date>(() =>
@@ -152,6 +185,8 @@ export function App() {
         onSelectSection={setActiveSection}
         tasks={tasks}
         allSchedules={allSchedules}
+        user={user}
+        onLogout={onLogout}
         isMobileOpen={isMobileMenuOpen}
         onCloseMobile={() => setIsMobileMenuOpen(false)}
       />

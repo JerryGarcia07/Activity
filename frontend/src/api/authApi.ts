@@ -1,0 +1,31 @@
+import {
+  AuthResponse,
+  AuthUser,
+  LoginPayload,
+  RegisterPayload,
+} from '../types/auth';
+import { apiRequest } from './httpClient';
+
+export const authApi = {
+  register(payload: RegisterPayload): Promise<AuthResponse> {
+    return apiRequest<AuthResponse>('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+      skipAuth: true,
+    });
+  },
+
+  login(payload: LoginPayload): Promise<AuthResponse> {
+    return apiRequest<AuthResponse>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+      skipAuth: true,
+    });
+  },
+
+  me(): Promise<{ user: AuthUser }> {
+    return apiRequest<{ user: AuthUser }>('/auth/me', {
+      suppressUnauthorizedEvent: true,
+    });
+  },
+};

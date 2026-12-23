@@ -15,9 +15,9 @@ export interface ToastMessage {
   text: string;
 }
 
-export function useTasks() {
+export function useTasks(userId: string | null) {
   const [tasks, setTasks] = useState<Task[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isLoading, setIsLoading] = useState<boolean>(Boolean(userId));
   const [isMutating, setIsMutating] = useState<boolean>(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -35,6 +35,13 @@ export function useTasks() {
   }, []);
 
   const fetchTasks = useCallback(async () => {
+    if (!userId) {
+      setTasks([]);
+      setLoadError(null);
+      setIsLoading(false);
+      return;
+    }
+
     setIsLoading(true);
     setLoadError(null);
     try {
@@ -49,7 +56,7 @@ export function useTasks() {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [userId]);
 
   useEffect(() => {
     void fetchTasks();

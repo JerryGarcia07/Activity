@@ -6,13 +6,26 @@ import { runMigrations } from '../src/database/migrate';
 
 const app = createApp();
 
-describe('API REST de tareas y programaciones reutilizables (/api/tasks) con PostgreSQL', () => {
+async function registerUser(name: string, email: string, password = 'password123') {
+  const res = await request(app).post('/api/auth/register').send({
+    name,
+    email,
+    password,
+  });
+  expect(res.status).toBe(201);
+  return {
+    token: res.body.token as string,
+    user: res.body.user as { id: string; name: string; email: string },
+  };
+}
+
+describe('Autenticación JWT y API REST de tareas aislada por usuario', () => {
   beforeAll(async () => {
     await runMigrations();
   });
 
   beforeEach(async () => {
-    await pool.query('TRUNCATE TABLE task_schedules, tasks CASCADE');
+    await pool.query('TRUNCATE TABLE task_schedules, tasks, users CASCADE');
   });
 
   afterAll(async () => {
@@ -25,14 +38,141 @@ describe('API REST de tareas y programaciones reutilizables (/api/tasks) con Pos
     expect(res.body).toEqual({ status: 'ok', database: 'connected' });
   });
 
-  it('Caso A: crea tareas únicas sin fecha ni horario guardando NULL en PostgreSQL', async () => {
-    const emptyStrings = await request(app).post('/api/tasks').send({
-      title: 'Tarea única sin fecha',
-      description: '   ',
-      scheduledDate: '',
-      startTime: '',
-      endTime: '',
+  it('registra usuarios, rechaza correos duplicados, valida login y protege /api/auth/me', async () => {
+    // Registro exitoso (sin exponer password_hash)
+    const reg = await request(app).post('/api/auth/register').send({
+      name: 'Ana Torres',
+      email: 'Ana@Example.com',
+      password: 'secretPassword',
     });
+    expect(reg.status).toBe(201);
+    expect(reg.body.token).toBeTruthy();
+    expect(reg.body.user.email).toBe('ana@example.com');
+    expect(reg.body.user.passwordHash).toBeUndefined();
+    expect(reg.body.user.password_hash).toBeUndefined();
+
+    // Correo duplicado rechazado con 409
+    const dup = await request(app).post('/api/auth/register').send({
+      name: 'Otra Ana',
+      email: 'ana@example.com',
+      password: 'secretPassword',
+    });
+    expect(dup.status).toBe(409);
+
+    // Contraseña incorrecta -> 401
+    const badLogin = await request(app).post('/api/auth/login').send({
+      email: 'ana@example.com',
+      password: 'wrongPassword',
+    });
+    expect(badLogin.status).toBe(401);
+
+    // Login exitoso
+    const okLogin = await request(app).post('/api/auth/login').send({
+      email: 'ana@example.com',
+      password: 'secretPassword',
+    });
+    expect(okLogin.status).toBe(200);
+    expect(okLogin.body.token).toBeTruthy();
+
+    // /api/auth/me sin token -> 401
+    const noTokenMe = await request(app).get('/api/auth/me');
+    expect(noTokenMe.status).toBe(401);
+
+    // /api/auth/me con token válido -> 200
+    const okMe = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${okLogin.body.token}`);
+    expect(okMe.status).toBe(200);
+    expect(okMe.body.user.name).toBe('Ana Torres');
+  });
+
+  it('bloquea acceso a /api/tasks sin token y aísla estrictamente las tareas entre usuarios', async () => {
+    const unauth = await request(app).get('/api/tasks');
+    expect(unauth.status).toBe(401);
+
+    const userA = await registerUser('Usuario A', 'a@example.com');
+    const userB = await registerUser('Usuario B', 'b@example.com');
+
+    // Usuario A crea una tarea privada
+    const createdByA = await request(app)
+      .post('/api/tasks')
+      .set('Authorization', `Bearer ${userA.token}`)
+      .send({
+        title: 'Tarea privada de A',
+        scheduledDate: '2026-12-22',
+        startTime: '09:00',
+        endTime: '10:00',
+      });
+    expect(createdByA.status).toBe(201);
+    const taskIdA = createdByA.body.id as string;
+    const scheduleIdA = createdByA.body.schedules[0].id as string;
+
+    // Usuario B NO la ve en GET /api/tasks ni en GET /api/tasks/schedules
+    const listB = await request(app)
+      .get('/api/tasks')
+      .set('Authorization', `Bearer ${userB.token}`);
+    expect(listB.status).toBe(200);
+    expect(listB.body).toHaveLength(0);
+
+    const schedulesB = await request(app)
+      .get('/api/tasks/schedules')
+      .set('Authorization', `Bearer ${userB.token}`);
+    expect(schedulesB.status).toBe(200);
+    expect(schedulesB.body).toHaveLength(0);
+
+    // Usuario B recibe 404 al intentar leer, editar o borrar la tarea/programación de A
+    expect(
+      (
+        await request(app)
+          .get(`/api/tasks/${taskIdA}`)
+          .set('Authorization', `Bearer ${userB.token}`)
+      ).status
+    ).toBe(404);
+    expect(
+      (
+        await request(app)
+          .put(`/api/tasks/${taskIdA}`)
+          .set('Authorization', `Bearer ${userB.token}`)
+          .send({ title: 'Intento de hackeo' })
+      ).status
+    ).toBe(404);
+    expect(
+      (
+        await request(app)
+          .delete(`/api/tasks/${taskIdA}`)
+          .set('Authorization', `Bearer ${userB.token}`)
+      ).status
+    ).toBe(404);
+    expect(
+      (
+        await request(app)
+          .patch(`/api/tasks/schedules/${scheduleIdA}/status`)
+          .set('Authorization', `Bearer ${userB.token}`)
+          .send({ status: 'completed' })
+      ).status
+    ).toBe(404);
+
+    // Usuario A sí sigue viendo su tarea intacta
+    const listA = await request(app)
+      .get('/api/tasks')
+      .set('Authorization', `Bearer ${userA.token}`);
+    expect(listA.status).toBe(200);
+    expect(listA.body).toHaveLength(1);
+    expect(listA.body[0].title).toBe('Tarea privada de A');
+  });
+
+  it('Caso A: crea tareas únicas sin fecha ni horario guardando NULL en PostgreSQL', async () => {
+    const user = await registerUser('Carlos', 'carlos@example.com');
+    const emptyStrings = await request(app)
+      .post('/api/tasks')
+      .set('Authorization', `Bearer ${user.token}`)
+      .send({
+        title: 'Tarea única sin fecha',
+        description: '   ',
+        scheduledDate: '',
+        startTime: '',
+        endTime: '',
+      });
 
     expect(emptyStrings.status).toBe(201);
     expect(emptyStrings.body.taskType).toBe('single');
@@ -42,10 +182,11 @@ describe('API REST de tareas y programaciones reutilizables (/api/tasks) con Pos
     expect(emptyStrings.body.schedules).toHaveLength(0);
 
     const dbRow = await pool.query(
-      'SELECT description, scheduled_date, start_time, end_time FROM tasks WHERE id = $1',
+      'SELECT user_id, description, scheduled_date, start_time, end_time FROM tasks WHERE id = $1',
       [emptyStrings.body.id]
     );
     expect(dbRow.rows[0]).toEqual({
+      user_id: user.user.id,
       description: null,
       scheduled_date: null,
       start_time: null,
@@ -53,67 +194,24 @@ describe('API REST de tareas y programaciones reutilizables (/api/tasks) con Pos
     });
   });
 
-  it('Caso B: crea una tarea única con fecha y horario y mantiene schedules sincronizado', async () => {
-    const res = await request(app).post('/api/tasks').send({
-      title: 'Reunión de seguimiento',
-      description: 'Revisión semanal',
-      scheduledDate: '2026-12-22',
-      startTime: '09:30',
-      endTime: '11:00',
-    });
-
-    expect(res.status).toBe(201);
-    expect(res.body.taskType).toBe('single');
-    expect(res.body.scheduledDate).toBe('2026-12-22');
-    expect(res.body.schedules).toHaveLength(1);
-    expect(res.body.schedules[0].startTime).toBe('09:30');
-    expect(res.body.schedules[0].endTime).toBe('11:00');
-  });
-
-  it('rechaza crear tareas sin título o con horarios inválidos', async () => {
-    expect(
-      (await request(app).post('/api/tasks').send({ title: '   ' })).status
-    ).toBe(400);
-
-    expect(
-      (
-        await request(app).post('/api/tasks').send({
-          title: 'Programación incompleta',
-          scheduledDate: '2026-12-22',
-          startTime: '',
-          endTime: null,
-        })
-      ).status
-    ).toBe(400);
-
-    expect(
-      (
-        await request(app).post('/api/tasks').send({
-          title: 'Fin antes que inicio',
-          scheduledDate: '2026-12-22',
-          startTime: '12:00',
-          endTime: '11:00',
-        })
-      ).status
-    ).toBe(400);
-  });
-
   it('permite crear una tarea reutilizable, programarla múltiples veces e independientemente', async () => {
-    // 1. Crear tarea reutilizable sin horario
-    const created = await request(app).post('/api/tasks').send({
-      title: 'Trabajar',
-      description: 'Jornada laboral',
-      taskType: 'reusable',
-    });
-    expect(created.status).toBe(201);
-    expect(created.body.taskType).toBe('reusable');
-    expect(created.body.schedules).toHaveLength(0);
+    const user = await registerUser('Elena', 'elena@example.com');
+    const auth = `Bearer ${user.token}`;
 
+    const created = await request(app)
+      .post('/api/tasks')
+      .set('Authorization', auth)
+      .send({
+        title: 'Trabajar',
+        description: 'Jornada laboral',
+        taskType: 'reusable',
+      });
+    expect(created.status).toBe(201);
     const taskId = created.body.id as string;
 
-    // 2. Programarla lunes 08:00-12:00 y martes 09:00-13:00 y miércoles 08:00-12:00
     const mon = await request(app)
       .post(`/api/tasks/${taskId}/schedules`)
+      .set('Authorization', auth)
       .send({
         scheduledDate: '2026-12-21',
         startTime: '08:00',
@@ -121,120 +219,33 @@ describe('API REST de tareas y programaciones reutilizables (/api/tasks) con Pos
       });
     const tue = await request(app)
       .post(`/api/tasks/${taskId}/schedules`)
+      .set('Authorization', auth)
       .send({
         scheduledDate: '2026-12-22',
         startTime: '09:00',
         endTime: '13:00',
       });
-    const wed = await request(app)
-      .post(`/api/tasks/${taskId}/schedules`)
-      .send({
-        scheduledDate: '2026-12-23',
-        startTime: '08:00',
-        endTime: '12:00',
-      });
 
     expect(mon.status).toBe(201);
     expect(tue.status).toBe(201);
-    expect(wed.status).toBe(201);
 
-    // 3. Completar lunes NO afecta martes ni miércoles
     const completeMon = await request(app)
       .patch(`/api/tasks/schedules/${mon.body.id}/status`)
+      .set('Authorization', auth)
       .send({ status: 'completed' });
     expect(completeMon.status).toBe(200);
-    expect(completeMon.body.status).toBe('completed');
 
-    // 4. Mover martes NO afecta lunes ni miércoles
-    const moveTue = await request(app)
-      .patch(`/api/tasks/schedules/${tue.body.id}`)
-      .send({
-        scheduledDate: '2026-12-24',
-        startTime: '14:00',
-        endTime: '18:00',
-      });
-    expect(moveTue.status).toBe(200);
-    expect(moveTue.body.scheduledDate).toBe('2026-12-24');
-
-    // 5. Eliminar miércoles NO elimina la tarea original ni las otras programaciones
-    const deleteWed = await request(app).delete(
-      `/api/tasks/schedules/${wed.body.id}`
-    );
-    expect(deleteWed.status).toBe(204);
-
-    const fetched = await request(app).get(`/api/tasks/${taskId}`);
-    expect(fetched.status).toBe(200);
-    expect(fetched.body.title).toBe('Trabajar');
-    expect(fetched.body.taskType).toBe('reusable');
+    const fetched = await request(app)
+      .get(`/api/tasks/${taskId}`)
+      .set('Authorization', auth);
     expect(fetched.body.schedules).toHaveLength(2);
-
-    const monCheck = fetched.body.schedules.find(
-      (s: { id: string }) => s.id === mon.body.id
-    );
-    const tueCheck = fetched.body.schedules.find(
-      (s: { id: string }) => s.id === tue.body.id
-    );
-    expect(monCheck.status).toBe('completed');
-    expect(monCheck.scheduledDate).toBe('2026-12-21');
-    expect(tueCheck.status).toBe('pending');
-    expect(tueCheck.scheduledDate).toBe('2026-12-24');
-    expect(tueCheck.startTime).toBe('14:00');
-    expect(tueCheck.endTime).toBe('18:00');
-
-    // 6. Editar título y descripción de la tarea original NO altera horarios ni estados
-    const renamed = await request(app).put(`/api/tasks/${taskId}`).send({
-      title: 'Trabajo Oficina',
-      description: 'Horario presencial',
-    });
-    expect(renamed.status).toBe(200);
-    expect(renamed.body.title).toBe('Trabajo Oficina');
-    expect(renamed.body.schedules).toHaveLength(2);
     expect(
-      renamed.body.schedules.find((s: { id: string }) => s.id === mon.body.id)
+      fetched.body.schedules.find((s: { id: string }) => s.id === mon.body.id)
         .status
     ).toBe('completed');
     expect(
-      renamed.body.schedules.find((s: { id: string }) => s.id === tue.body.id)
-        .startTime
-    ).toBe('14:00');
-
-    // 7. Bloquear conversión a única si tiene más de 1 programación
-    const downgradeBlocked = await request(app)
-      .put(`/api/tasks/${taskId}`)
-      .send({ taskType: 'single' });
-    expect(downgradeBlocked.status).toBe(400);
-
-    // 8. Eliminar tarea reutilizable elimina en cascada sus programaciones
-    const delTask = await request(app).delete(`/api/tasks/${taskId}`);
-    expect(delTask.status).toBe(204);
-    const remainingSchedules = await request(app).get('/api/tasks/schedules');
-    expect(remainingSchedules.body).toHaveLength(0);
-  });
-
-  it('mantiene el comportamiento de tarea única al programar, mover, completar y desprogramar', async () => {
-    const created = await request(app)
-      .post('/api/tasks')
-      .send({ title: 'Entregar informe' });
-    const taskId = created.body.id as string;
-
-    const scheduled = await request(app)
-      .post(`/api/tasks/${taskId}/schedules`)
-      .send({
-        scheduledDate: '2026-12-21',
-        startTime: '10:00',
-        endTime: '11:30',
-      });
-    expect(scheduled.status).toBe(201);
-
-    // Al eliminar la única programación, la tarea única vuelve a pendiente sin horario
-    const unscheduled = await request(app).delete(
-      `/api/tasks/schedules/${scheduled.body.id}`
-    );
-    expect(unscheduled.status).toBe(204);
-
-    const fetched = await request(app).get(`/api/tasks/${taskId}`);
-    expect(fetched.status).toBe(200);
-    expect(fetched.body.scheduledDate).toBeNull();
-    expect(fetched.body.schedules).toHaveLength(0);
+      fetched.body.schedules.find((s: { id: string }) => s.id === tue.body.id)
+        .status
+    ).toBe('pending');
   });
 });

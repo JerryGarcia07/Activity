@@ -54,9 +54,10 @@ function chooseDistinctColor(
     }
   }
 
-  // Preferir colores no usados ese día ni recientemente; en caso de empate, el menos usado
   const recentUsed = new Set(
-    existingTasks.slice(0, SOLID_COLOR_PALETTE.length - 1).map((t) => t.color.toUpperCase())
+    existingTasks
+      .slice(0, SOLID_COLOR_PALETTE.length - 1)
+      .map((t) => t.color.toUpperCase())
   );
 
   const unusedBoth = SOLID_COLOR_PALETTE.find(
@@ -82,7 +83,7 @@ function chooseDistinctColor(
 export class TaskService {
   constructor(private readonly repository = new TaskRepository()) {}
 
-  async listTasks(filters: TaskFilters = {}): Promise<Task[]> {
+  async listTasks(userId: string, filters: TaskFilters = {}): Promise<Task[]> {
     if (
       filters.startDate &&
       filters.endDate &&
@@ -93,10 +94,11 @@ export class TaskService {
         400
       );
     }
-    return this.repository.findAll(filters);
+    return this.repository.findAll(userId, filters);
   }
 
   async listSchedules(
+    userId: string,
     filters: ScheduleFilters = {}
   ): Promise<TaskScheduleInstance[]> {
     if (
@@ -109,26 +111,29 @@ export class TaskService {
         400
       );
     }
-    return this.repository.findSchedules(filters);
+    return this.repository.findSchedules(userId, filters);
   }
 
-  async getTaskById(id: string): Promise<Task> {
-    const task = await this.repository.findById(id);
+  async getTaskById(userId: string, id: string): Promise<Task> {
+    const task = await this.repository.findById(userId, id);
     if (!task) {
       throw new AppError('La tarea solicitada no existe.', 404);
     }
     return task;
   }
 
-  async getScheduleById(scheduleId: string): Promise<TaskScheduleInstance> {
-    const instance = await this.repository.findScheduleById(scheduleId);
+  async getScheduleById(
+    userId: string,
+    scheduleId: string
+  ): Promise<TaskScheduleInstance> {
+    const instance = await this.repository.findScheduleById(userId, scheduleId);
     if (!instance) {
       throw new AppError('La programación solicitada no existe.', 404);
     }
     return instance;
   }
 
-  async createTask(input: CreateTaskInput): Promise<Task> {
+  async createTask(userId: string, input: CreateTaskInput): Promise<Task> {
     const schedule: TaskSchedule = {
       scheduledDate: normalizeNullableField(input.scheduledDate),
       startTime: normalizeNullableField(input.startTime),
@@ -139,11 +144,11 @@ export class TaskService {
 
     let assignedColor = input.color ? input.color.toUpperCase() : null;
     if (!assignedColor) {
-      const existingTasks = await this.repository.findAll();
+      const existingTasks = await this.repository.findAll(userId);
       assignedColor = chooseDistinctColor(existingTasks, schedule.scheduledDate);
     }
 
-    return this.repository.create({
+    return this.repository.create(userId, {
       title: input.title.trim(),
       description: normalizeNullableField(input.description),
       taskType: input.taskType ?? 'single',
@@ -154,8 +159,12 @@ export class TaskService {
     });
   }
 
-  async updateTask(id: string, input: UpdateTaskInput): Promise<Task> {
-    const existing = await this.getTaskById(id);
+  async updateTask(
+    userId: string,
+    id: string,
+    input: UpdateTaskInput
+  ): Promise<Task> {
+    const existing = await this.getTaskById(userId, id);
     const nextType = input.taskType ?? existing.taskType;
 
     if (
@@ -201,7 +210,7 @@ export class TaskService {
       updateSingleSchedule = nextSchedule;
     }
 
-    const updated = await this.repository.updateTaskDefinition(id, {
+    const updated = await this.repository.updateTaskDefinition(userId, id, {
       title: input.title !== undefined ? input.title.trim() : existing.title,
       description:
         input.description !== undefined
@@ -224,7 +233,11 @@ export class TaskService {
     return updated;
   }
 
-  async scheduleTask(id: string, schedule: TaskSchedule): Promise<Task> {
+  async scheduleTask(
+    userId: string,
+    id: string,
+    schedule: TaskSchedule
+  ): Promise<Task> {
     const normalized: TaskSchedule = {
       scheduledDate: normalizeNullableField(schedule.scheduledDate),
       startTime: normalizeNullableField(schedule.startTime),
@@ -232,7 +245,7 @@ export class TaskService {
     };
     validateScheduleConsistency(normalized);
 
-    const existing = await this.getTaskById(id);
+    const existing = await this.getTaskById(userId, id);
 
     if (existing.taskType === 'reusable') {
       if (
@@ -240,24 +253,25 @@ export class TaskService {
         normalized.startTime &&
         normalized.endTime
       ) {
-        await this.repository.createScheduleInstance(existing, {
+        await this.repository.createScheduleInstance(userId, existing, {
           scheduledDate: normalized.scheduledDate,
           startTime: normalized.startTime,
           endTime: normalized.endTime,
           status: 'pending',
         });
       }
-      return this.getTaskById(id);
+      return this.getTaskById(userId, id);
     }
 
-    return this.updateTask(id, normalized);
+    return this.updateTask(userId, id, normalized);
   }
 
   async createScheduleInstance(
+    userId: string,
     taskId: string,
     input: CreateScheduleInstanceInput
   ): Promise<TaskScheduleInstance> {
-    const task = await this.getTaskById(taskId);
+    const task = await this.getTaskById(userId, taskId);
     const normalized: TaskSchedule = {
       scheduledDate: normalizeNullableField(input.scheduledDate),
       startTime: normalizeNullableField(input.startTime),
@@ -277,7 +291,7 @@ export class TaskService {
 
     validateScheduleConsistency(normalized);
 
-    return this.repository.createScheduleInstance(task, {
+    return this.repository.createScheduleInstance(userId, task, {
       scheduledDate: normalized.scheduledDate,
       startTime: normalized.startTime,
       endTime: normalized.endTime,
@@ -287,10 +301,11 @@ export class TaskService {
   }
 
   async updateScheduleInstance(
+    userId: string,
     scheduleId: string,
     input: UpdateScheduleInstanceInput
   ): Promise<TaskScheduleInstance> {
-    const existing = await this.getScheduleById(scheduleId);
+    const existing = await this.getScheduleById(userId, scheduleId);
 
     const nextDate = input.scheduledDate ?? existing.scheduledDate;
     const nextStart = input.startTime ?? existing.startTime;
@@ -303,12 +318,16 @@ export class TaskService {
       endTime: nextEnd,
     });
 
-    const updated = await this.repository.updateScheduleInstance(scheduleId, {
-      scheduledDate: nextDate,
-      startTime: nextStart,
-      endTime: nextEnd,
-      status: nextStatus,
-    });
+    const updated = await this.repository.updateScheduleInstance(
+      userId,
+      scheduleId,
+      {
+        scheduledDate: nextDate,
+        startTime: nextStart,
+        endTime: nextEnd,
+        status: nextStatus,
+      }
+    );
 
     if (!updated) {
       throw new AppError('La programación solicitada no existe.', 404);
@@ -318,25 +337,36 @@ export class TaskService {
   }
 
   async updateScheduleInstanceStatus(
+    userId: string,
     scheduleId: string,
     status: TaskStatus
   ): Promise<TaskScheduleInstance> {
-    return this.updateScheduleInstance(scheduleId, { status });
+    return this.updateScheduleInstance(userId, scheduleId, { status });
   }
 
-  async deleteScheduleInstance(scheduleId: string): Promise<void> {
-    const deleted = await this.repository.deleteScheduleInstance(scheduleId);
+  async deleteScheduleInstance(
+    userId: string,
+    scheduleId: string
+  ): Promise<void> {
+    const deleted = await this.repository.deleteScheduleInstance(
+      userId,
+      scheduleId
+    );
     if (!deleted) {
       throw new AppError('La programación solicitada no existe.', 404);
     }
   }
 
-  async updateTaskStatus(id: string, status: TaskStatus): Promise<Task> {
-    return this.updateTask(id, { status });
+  async updateTaskStatus(
+    userId: string,
+    id: string,
+    status: TaskStatus
+  ): Promise<Task> {
+    return this.updateTask(userId, id, { status });
   }
 
-  async deleteTask(id: string): Promise<void> {
-    const deleted = await this.repository.delete(id);
+  async deleteTask(userId: string, id: string): Promise<void> {
+    const deleted = await this.repository.delete(userId, id);
     if (!deleted) {
       throw new AppError('La tarea solicitada no existe.', 404);
     }

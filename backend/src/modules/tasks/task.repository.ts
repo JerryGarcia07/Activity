@@ -2,7 +2,6 @@ import { PoolClient } from 'pg';
 import { pool } from '../../config/database';
 import {
   CreateScheduleInstanceInput,
-  CreateTaskInput,
   ScheduleFilters,
   Task,
   TaskFilters,
@@ -118,9 +117,9 @@ async function querySchedulesForTasks(
 }
 
 export class TaskRepository {
-  async findAll(filters: TaskFilters = {}): Promise<Task[]> {
-    const conditions: string[] = [];
-    const values: unknown[] = [];
+  async findAll(userId: string, filters: TaskFilters = {}): Promise<Task[]> {
+    const conditions: string[] = ['t.user_id = $1'];
+    const values: unknown[] = [userId];
 
     if (filters.status) {
       values.push(filters.status);
@@ -168,13 +167,10 @@ export class TaskRepository {
       );
     }
 
-    const whereClause =
-      conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
-
     const sql = `
       SELECT t.id, t.title, t.description, t.task_type, t.color, t.status, t.created_at, t.scheduled_date, t.start_time, t.end_time
       FROM tasks t
-      ${whereClause}
+      WHERE ${conditions.join(' AND ')}
       ORDER BY t.created_at DESC
     `;
 
@@ -189,14 +185,14 @@ export class TaskRepository {
     );
   }
 
-  async findById(id: string): Promise<Task | null> {
+  async findById(userId: string, id: string): Promise<Task | null> {
     const result = await pool.query<TaskRow>(
       `
       SELECT id, title, description, task_type, color, status, created_at, scheduled_date, start_time, end_time
       FROM tasks
-      WHERE id = $1
+      WHERE id = $1 AND user_id = $2
       `,
-      [id]
+      [id, userId]
     );
 
     if (result.rowCount === 0) {
@@ -208,10 +204,11 @@ export class TaskRepository {
   }
 
   async findSchedules(
+    userId: string,
     filters: ScheduleFilters = {}
   ): Promise<TaskScheduleInstance[]> {
-    const conditions: string[] = [];
-    const values: unknown[] = [];
+    const conditions: string[] = ['t.user_id = $1'];
+    const values: unknown[] = [userId];
 
     if (filters.status) {
       values.push(filters.status);
@@ -233,9 +230,6 @@ export class TaskRepository {
       conditions.push(`ts.scheduled_date <= $${values.length}`);
     }
 
-    const whereClause =
-      conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
-
     const result = await pool.query<ScheduleJoinRow>(
       `
       SELECT
@@ -252,7 +246,7 @@ export class TaskRepository {
         ts.created_at
       FROM task_schedules ts
       INNER JOIN tasks t ON t.id = ts.task_id
-      ${whereClause}
+      WHERE ${conditions.join(' AND ')}
       ORDER BY ts.scheduled_date ASC, ts.start_time ASC, ts.created_at ASC
       `,
       values
@@ -262,6 +256,7 @@ export class TaskRepository {
   }
 
   async findScheduleById(
+    userId: string,
     scheduleId: string
   ): Promise<TaskScheduleInstance | null> {
     const result = await pool.query<ScheduleJoinRow>(
@@ -280,24 +275,27 @@ export class TaskRepository {
         ts.created_at
       FROM task_schedules ts
       INNER JOIN tasks t ON t.id = ts.task_id
-      WHERE ts.id = $1
+      WHERE ts.id = $1 AND t.user_id = $2
       `,
-      [scheduleId]
+      [scheduleId, userId]
     );
 
     if (result.rowCount === 0) return null;
     return mapScheduleRow(result.rows[0]);
   }
 
-  async create(input: {
-    title: string;
-    description: string | null;
-    taskType: TaskType;
-    color: string;
-    scheduledDate: string | null;
-    startTime: string | null;
-    endTime: string | null;
-  }): Promise<Task> {
+  async create(
+    userId: string,
+    input: {
+      title: string;
+      description: string | null;
+      taskType: TaskType;
+      color: string;
+      scheduledDate: string | null;
+      startTime: string | null;
+      endTime: string | null;
+    }
+  ): Promise<Task> {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
@@ -309,11 +307,12 @@ export class TaskRepository {
 
       const taskResult = await client.query<TaskRow>(
         `
-        INSERT INTO tasks (title, description, task_type, color, status, scheduled_date, start_time, end_time)
-        VALUES ($1, $2, $3, $4, 'pending', $5, $6, $7)
+        INSERT INTO tasks (user_id, title, description, task_type, color, status, scheduled_date, start_time, end_time)
+        VALUES ($1, $2, $3, $4, $5, 'pending', $6, $7, $8)
         RETURNING id, title, description, task_type, color, status, created_at, scheduled_date, start_time, end_time
         `,
         [
+          userId,
           input.title,
           input.description,
           input.taskType,
@@ -352,6 +351,7 @@ export class TaskRepository {
   }
 
   async updateTaskDefinition(
+    userId: string,
     id: string,
     data: {
       title: string;
@@ -372,8 +372,8 @@ export class TaskRepository {
       await client.query('BEGIN');
 
       const existingRes = await client.query<TaskRow>(
-        `SELECT id, title, description, task_type, color, status, created_at, scheduled_date, start_time, end_time FROM tasks WHERE id = $1`,
-        [id]
+        `SELECT id, title, description, task_type, color, status, created_at, scheduled_date, start_time, end_time FROM tasks WHERE id = $1 AND user_id = $2`,
+        [id, userId]
       );
       if (existingRes.rowCount === 0) {
         await client.query('ROLLBACK');
@@ -439,7 +439,6 @@ export class TaskRepository {
         );
       }
 
-      // If converting reusable -> single with 1 existing schedule, sync legacy columns
       if (data.taskType === 'single' && !data.updateSingleSchedule) {
         const existingSingleSchedule = await client.query<{
           scheduled_date: string;
@@ -475,7 +474,7 @@ export class TaskRepository {
           scheduled_date = $6,
           start_time = $7,
           end_time = $8
-        WHERE id = $9
+        WHERE id = $9 AND user_id = $10
         RETURNING id, title, description, task_type, color, status, created_at, scheduled_date, start_time, end_time
         `,
         [
@@ -488,6 +487,7 @@ export class TaskRepository {
           legacyStart,
           legacyEnd,
           id,
+          userId,
         ]
       );
 
@@ -503,6 +503,7 @@ export class TaskRepository {
   }
 
   async createScheduleInstance(
+    userId: string,
     task: Task,
     input: Required<CreateScheduleInstanceInput>
   ): Promise<TaskScheduleInstance> {
@@ -556,7 +557,7 @@ export class TaskRepository {
           `
           UPDATE tasks
           SET scheduled_date = $1, start_time = $2, end_time = $3, status = $4
-          WHERE id = $5
+          WHERE id = $5 AND user_id = $6
           `,
           [
             input.scheduledDate,
@@ -564,6 +565,7 @@ export class TaskRepository {
             input.endTime,
             input.status,
             task.id,
+            userId,
           ]
         );
       } else {
@@ -592,6 +594,7 @@ export class TaskRepository {
           t.title,
           t.description,
           t.task_type,
+          t.color,
           ts.scheduled_date,
           ts.start_time,
           ts.end_time,
@@ -599,9 +602,9 @@ export class TaskRepository {
           ts.created_at
         FROM task_schedules ts
         INNER JOIN tasks t ON t.id = ts.task_id
-        WHERE ts.id = $1
+        WHERE ts.id = $1 AND t.user_id = $2
         `,
-        [scheduleId]
+        [scheduleId, userId]
       );
 
       await client.query('COMMIT');
@@ -615,6 +618,7 @@ export class TaskRepository {
   }
 
   async updateScheduleInstance(
+    userId: string,
     scheduleId: string,
     data: {
       scheduledDate: string;
@@ -629,10 +633,11 @@ export class TaskRepository {
 
       const updated = await client.query<{ task_id: string }>(
         `
-        UPDATE task_schedules
+        UPDATE task_schedules ts
         SET scheduled_date = $1, start_time = $2, end_time = $3, status = $4
-        WHERE id = $5
-        RETURNING task_id
+        FROM tasks t
+        WHERE ts.id = $5 AND ts.task_id = t.id AND t.user_id = $6
+        RETURNING ts.task_id
         `,
         [
           data.scheduledDate,
@@ -640,6 +645,7 @@ export class TaskRepository {
           data.endTime,
           data.status,
           scheduleId,
+          userId,
         ]
       );
 
@@ -650,17 +656,16 @@ export class TaskRepository {
 
       const taskId = updated.rows[0].task_id;
       const taskTypeRes = await client.query<{ task_type: TaskType }>(
-        `SELECT task_type FROM tasks WHERE id = $1`,
-        [taskId]
+        `SELECT task_type FROM tasks WHERE id = $1 AND user_id = $2`,
+        [taskId, userId]
       );
 
-      // Solo sincronizar columnas heredadas y estado en tareas únicas
       if (taskTypeRes.rows[0]?.task_type === 'single') {
         await client.query(
           `
           UPDATE tasks
           SET scheduled_date = $1, start_time = $2, end_time = $3, status = $4
-          WHERE id = $5
+          WHERE id = $5 AND user_id = $6
           `,
           [
             data.scheduledDate,
@@ -668,6 +673,7 @@ export class TaskRepository {
             data.endTime,
             data.status,
             taskId,
+            userId,
           ]
         );
       }
@@ -680,6 +686,7 @@ export class TaskRepository {
           t.title,
           t.description,
           t.task_type,
+          t.color,
           ts.scheduled_date,
           ts.start_time,
           ts.end_time,
@@ -687,9 +694,9 @@ export class TaskRepository {
           ts.created_at
         FROM task_schedules ts
         INNER JOIN tasks t ON t.id = ts.task_id
-        WHERE ts.id = $1
+        WHERE ts.id = $1 AND t.user_id = $2
         `,
-        [scheduleId]
+        [scheduleId, userId]
       );
 
       await client.query('COMMIT');
@@ -702,14 +709,22 @@ export class TaskRepository {
     }
   }
 
-  async deleteScheduleInstance(scheduleId: string): Promise<boolean> {
+  async deleteScheduleInstance(
+    userId: string,
+    scheduleId: string
+  ): Promise<boolean> {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
 
       const deleted = await client.query<{ task_id: string }>(
-        `DELETE FROM task_schedules WHERE id = $1 RETURNING task_id`,
-        [scheduleId]
+        `
+        DELETE FROM task_schedules ts
+        USING tasks t
+        WHERE ts.id = $1 AND ts.task_id = t.id AND t.user_id = $2
+        RETURNING ts.task_id
+        `,
+        [scheduleId, userId]
       );
 
       if (deleted.rowCount === 0) {
@@ -719,19 +734,18 @@ export class TaskRepository {
 
       const taskId = deleted.rows[0].task_id;
       const taskTypeRes = await client.query<{ task_type: TaskType }>(
-        `SELECT task_type FROM tasks WHERE id = $1`,
-        [taskId]
+        `SELECT task_type FROM tasks WHERE id = $1 AND user_id = $2`,
+        [taskId, userId]
       );
 
-      // Si es tarea única y se elimina su programación, volverla a pendiente sin fecha
       if (taskTypeRes.rows[0]?.task_type === 'single') {
         await client.query(
           `
           UPDATE tasks
           SET scheduled_date = NULL, start_time = NULL, end_time = NULL
-          WHERE id = $1
+          WHERE id = $1 AND user_id = $2
           `,
-          [taskId]
+          [taskId, userId]
         );
       }
 
@@ -745,8 +759,11 @@ export class TaskRepository {
     }
   }
 
-  async delete(id: string): Promise<boolean> {
-    const result = await pool.query('DELETE FROM tasks WHERE id = $1', [id]);
+  async delete(userId: string, id: string): Promise<boolean> {
+    const result = await pool.query(
+      'DELETE FROM tasks WHERE id = $1 AND user_id = $2',
+      [id, userId]
+    );
     return (result.rowCount ?? 0) > 0;
   }
 }

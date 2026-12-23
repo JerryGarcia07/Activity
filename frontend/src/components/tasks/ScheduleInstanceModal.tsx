@@ -17,6 +17,7 @@ import {
 import {
   formatDurationLabel,
   generateHalfHourTimeOptions,
+  isDateInPast,
   minutesToTime,
   timeToMinutes,
   toIsoDateString,
@@ -99,6 +100,17 @@ export function ScheduleInstanceModal({
   if (!target) return null;
 
   const isCreate = target.mode === 'create';
+  const todayIso = toIsoDateString(new Date());
+  const originalScheduleDate =
+    target.mode === 'edit' ? target.schedule.scheduledDate : null;
+  const isExistingPastSchedule = Boolean(
+    originalScheduleDate && isDateInPast(originalScheduleDate)
+  );
+  const isSelectedDateBlocked = Boolean(
+    scheduledDate &&
+      scheduledDate !== originalScheduleDate &&
+      isDateInPast(scheduledDate)
+  );
   const taskTitle = isCreate ? target.task.title : target.schedule.title;
   const taskDescription = isCreate
     ? target.task.description
@@ -112,6 +124,10 @@ export function ScheduleInstanceModal({
 
     if (!scheduledDate) {
       setFormError('Selecciona una fecha válida.');
+      return;
+    }
+    if (isSelectedDateBlocked) {
+      setFormError('Este día ya terminó; no se pueden agregar más tareas.');
       return;
     }
     if (timeToMinutes(endTime) <= timeToMinutes(startTime)) {
@@ -242,6 +258,13 @@ export function ScheduleInstanceModal({
             </button>
           )}
 
+          {isExistingPastSchedule && (
+            <div className="rounded-xl border border-slate-200 bg-slate-100/90 px-3.5 py-2.5 text-[11px] font-medium text-slate-600 leading-relaxed">
+              Esta programación pertenece a un día ya terminado (cerrado). Puedes
+              revisar o cambiar su estado, o moverla a hoy o a una fecha futura.
+            </div>
+          )}
+
           <div className="space-y-3">
             <div>
               <label
@@ -253,10 +276,29 @@ export function ScheduleInstanceModal({
               <input
                 id="schedule-date"
                 type="date"
+                min={isExistingPastSchedule ? undefined : todayIso}
                 value={scheduledDate}
-                onChange={(e) => setScheduledDate(e.target.value)}
+                onChange={(e) => {
+                  setScheduledDate(e.target.value);
+                  if (
+                    e.target.value &&
+                    e.target.value !== originalScheduleDate &&
+                    isDateInPast(e.target.value)
+                  ) {
+                    setFormError(
+                      'Este día ya terminó; no se pueden agregar más tareas.'
+                    );
+                  } else {
+                    setFormError(null);
+                  }
+                }}
                 className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 focus:outline-none"
               />
+              {isSelectedDateBlocked && (
+                <p className="mt-1 text-[11px] font-medium text-rose-600">
+                  Este día ya terminó; no se pueden agregar más tareas.
+                </p>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-3">
@@ -372,7 +414,7 @@ export function ScheduleInstanceModal({
               </button>
               <button
                 type="submit"
-                disabled={isSubmitting}
+                disabled={isSubmitting || isSelectedDateBlocked}
                 className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm shadow-indigo-500/25 hover:bg-indigo-700 disabled:opacity-60"
               >
                 {isSubmitting

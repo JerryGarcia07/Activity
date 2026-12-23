@@ -54,3 +54,15 @@
 .animate-confetti-pop {
   animation: confetti-pop 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
+
+/* Patrón sutil de líneas diagonales para días cerrados / pasados */
+.bg-closed-pattern {
+  background-color: rgba(226, 232, 240, 0.88);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 8px,
+    rgba(148, 163, 184, 0.16) 8px,
+    rgba(148, 163, 184, 0.16) 11px
+  );
+}

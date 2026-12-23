@@ -17,6 +17,7 @@ import {
 import {
   formatDurationLabel,
   generateHalfHourTimeOptions,
+  isDateInPast,
   minutesToTime,
   timeToMinutes,
   toIsoDateString,
@@ -116,6 +117,14 @@ export function TaskFormModal({
       editingTask.schedules.length > 1
   );
 
+  const todayIso = toIsoDateString(new Date());
+  const isEditingExistingPastSingle = Boolean(
+    editingTask &&
+      editingTask.taskType === 'single' &&
+      editingTask.scheduledDate &&
+      isDateInPast(editingTask.scheduledDate)
+  );
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setFormError(null);
@@ -133,6 +142,15 @@ export function TaskFormModal({
     if (shouldSendSchedule) {
       if (!scheduledDate) {
         setFormError('Selecciona una fecha para programar la tarea.');
+        return;
+      }
+      const isKeepingSamePastDate = Boolean(
+        editingTask && editingTask.scheduledDate === scheduledDate
+      );
+      if (!isKeepingSamePastDate && isDateInPast(scheduledDate)) {
+        setFormError(
+          'Este día ya terminó; no se pueden agregar más tareas.'
+        );
         return;
       }
       if (timeToMinutes(endTime) <= timeToMinutes(startTime)) {
@@ -433,10 +451,31 @@ export function TaskFormModal({
                     <input
                       id="task-date"
                       type="date"
+                      min={isEditingExistingPastSingle ? undefined : todayIso}
                       value={scheduledDate}
-                      onChange={(e) => setScheduledDate(e.target.value)}
+                      onChange={(e) => {
+                        setScheduledDate(e.target.value);
+                        if (
+                          e.target.value &&
+                          e.target.value !== editingTask?.scheduledDate &&
+                          isDateInPast(e.target.value)
+                        ) {
+                          setFormError(
+                            'Este día ya terminó; no se pueden agregar más tareas.'
+                          );
+                        } else {
+                          setFormError(null);
+                        }
+                      }}
                       className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none"
                     />
+                    {scheduledDate &&
+                      scheduledDate !== editingTask?.scheduledDate &&
+                      isDateInPast(scheduledDate) && (
+                        <p className="mt-1 text-[11px] font-medium text-rose-600">
+                          Este día ya terminó; no se pueden agregar más tareas.
+                        </p>
+                      )}
                   </div>
 
                   <div className="grid grid-cols-2 gap-2.5">

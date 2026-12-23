@@ -49,7 +49,15 @@ export interface WeekDayInfo {
   dayNumber: number;
   monthShort: string;
   isToday: boolean;
+  isPast: boolean;
   isWeekend: boolean;
+}
+
+export function isDateInPast(
+  isoDate: string,
+  todayReference: Date = new Date()
+): boolean {
+  return isoDate < toIsoDateString(todayReference);
 }
 
 export function toIsoDateString(date: Date): string {
@@ -105,6 +113,7 @@ export function getWeekDays(
       dayNumber: current.getDate(),
       monthShort: MONTH_NAMES_SHORT[current.getMonth()],
       isToday: isoDate === todayIso,
+      isPast: isoDate < todayIso,
       isWeekend: index >= 5,
     };
   });

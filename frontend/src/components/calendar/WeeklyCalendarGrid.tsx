@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Lock } from 'lucide-react';
 import { TaskScheduleInstance } from '../../types/task';
 import {
   computeDayOverlapLayout,
   formatDurationLabel,
+  minutesToTime,
   SLOT_HEIGHT_PX,
   SLOT_MINUTES,
   SLOTS_PER_DAY,
@@ -80,6 +82,7 @@ export function WeeklyCalendarGrid({
 
   const totalDayHeightPx = SLOTS_PER_DAY * SLOT_HEIGHT_PX;
   const nowTopPx = (nowMinutes / SLOT_MINUTES) * SLOT_HEIGHT_PX;
+  const currentTimeLabel = minutesToTime(nowMinutes);
 
   return (
     <div
@@ -103,42 +106,89 @@ export function WeeklyCalendarGrid({
               return (
                 <div
                   key={day.isoDate}
-                  className={`px-2 py-2.5 text-center transition-colors ${
+                  data-testid={`day-header-${day.isoDate}`}
+                  data-today={day.isToday ? 'true' : undefined}
+                  data-closed={day.isPast ? 'true' : undefined}
+                  title={
+                    day.isPast
+                      ? 'Día cerrado: este día ya terminó, no se pueden agregar ni mover tareas aquí.'
+                      : day.isToday
+                        ? 'Hoy'
+                        : undefined
+                  }
+                  className={`relative px-2 py-2 text-center transition-colors ${
                     day.isToday
-                      ? 'bg-indigo-50/55'
-                      : day.isWeekend
-                        ? 'bg-slate-50/60'
-                        : ''
+                      ? 'bg-indigo-100/85 border-t-4 border-t-indigo-600 border-b-2 border-b-indigo-500 border-x-2 border-x-indigo-200 z-10'
+                      : day.isPast
+                        ? 'bg-closed-pattern border-t-4 border-t-slate-400/50 border-b border-b-slate-300'
+                        : 'bg-white border-t-4 border-t-transparent'
                   }`}
                 >
-                  <span
-                    className={`block text-[10.5px] font-bold uppercase tracking-wider ${
-                      day.isToday ? 'text-indigo-600' : 'text-slate-400'
-                    }`}
-                  >
-                    {day.shortName}
-                  </span>
-                  <div className="mt-1 inline-flex items-center justify-center gap-1.5">
+                  <div className="flex items-center justify-center gap-1">
+                    <span
+                      className={`text-[10.5px] font-bold uppercase tracking-wider ${
+                        day.isToday
+                          ? 'text-indigo-800'
+                          : day.isPast
+                            ? 'text-slate-600'
+                            : 'text-slate-500'
+                      }`}
+                    >
+                      {day.shortName}
+                    </span>
+                    {day.isToday && (
+                      <span
+                        data-testid="today-badge"
+                        className="inline-flex items-center rounded-full bg-indigo-600 px-1.5 py-px text-[9px] font-bold uppercase tracking-wider text-white shadow-sm"
+                      >
+                        Hoy
+                      </span>
+                    )}
+                    {day.isPast && (
+                      <span
+                        data-testid={`closed-badge-${day.isoDate}`}
+                        className="inline-flex items-center gap-0.5 rounded-full bg-slate-300/90 border border-slate-400/40 px-1.5 py-px text-[9px] font-bold text-slate-700"
+                      >
+                        <Lock className="h-2.5 w-2.5" />
+                        Cerrado
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="mt-1.5 inline-flex items-center justify-center gap-1.5">
                     <span
                       className={`inline-flex h-7 min-w-[1.75rem] items-center justify-center rounded-full px-1.5 text-xs font-bold tabular-nums ${
                         day.isToday
-                          ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-500/30'
-                          : 'text-slate-800'
+                          ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/35 ring-4 ring-indigo-300/70'
+                          : day.isPast
+                            ? 'text-slate-600'
+                            : 'text-slate-800'
                       }`}
                     >
                       {day.dayNumber}
                     </span>
-                    <span className="text-[11px] font-medium text-slate-400">
+                    <span
+                      className={`text-[11px] font-medium ${
+                        day.isToday
+                          ? 'text-indigo-700'
+                          : day.isPast
+                            ? 'text-slate-600'
+                            : 'text-slate-400'
+                      }`}
+                    >
                       {day.monthShort}
                     </span>
                   </div>
+
                   {count > 0 && (
                     <div className="mt-1 flex justify-center">
                       <span
                         className={`text-[10px] font-semibold px-1.5 rounded-full tabular-nums ${
                           day.isToday
-                            ? 'bg-indigo-100/80 text-indigo-700'
-                            : 'text-slate-400'
+                            ? 'bg-indigo-200/90 text-indigo-900'
+                            : day.isPast
+                              ? 'bg-slate-300/80 text-slate-700'
+                              : 'bg-slate-100 text-slate-600'
                         }`}
                       >
                         {count} {count === 1 ? 'tarea' : 'tareas'}
@@ -190,7 +240,9 @@ export function WeeklyCalendarGrid({
               const daySchedules = schedulesByDate.get(day.isoDate) ?? [];
               const positioned = computeDayOverlapLayout(daySchedules);
               const previewForDay =
-                dropPreview?.isoDate === day.isoDate ? dropPreview : null;
+                !day.isPast && dropPreview?.isoDate === day.isoDate
+                  ? dropPreview
+                  : null;
 
               let previewTop = 0;
               let previewHeight = 0;
@@ -206,8 +258,16 @@ export function WeeklyCalendarGrid({
                 <div
                   key={day.isoDate}
                   data-testid={`day-column-${day.isoDate}`}
+                  data-today={day.isToday ? 'true' : undefined}
+                  data-closed={day.isPast ? 'true' : undefined}
                   style={{ height: `${totalDayHeightPx}px` }}
-                  className="relative"
+                  className={`relative ${
+                    day.isToday
+                      ? 'bg-indigo-50/70 border-x-2 border-indigo-200 z-10'
+                      : day.isPast
+                        ? 'bg-closed-pattern'
+                        : 'bg-white'
+                  }`}
                 >
                   {SLOT_INDICES.map((slotIndex) => (
                     <CalendarSlot
@@ -215,19 +275,23 @@ export function WeeklyCalendarGrid({
                       isoDate={day.isoDate}
                       slotIndex={slotIndex}
                       isToday={day.isToday}
-                      isWeekend={day.isWeekend}
+                      isPast={day.isPast}
                     />
                   ))}
 
-                  {/* Indicador sutil de hora actual en el día de hoy */}
-                  {day.isToday && (
+                  {/* Indicador destacado de hora actual en el día de hoy */}
+                  {day.isToday && nowTopPx >= 0 && nowTopPx <= totalDayHeightPx && (
                     <div
                       aria-hidden="true"
+                      data-testid="current-time-indicator"
                       style={{ top: `${nowTopPx}px` }}
-                      className="pointer-events-none absolute inset-x-0 z-10 flex items-center"
+                      className="pointer-events-none absolute inset-x-0 z-20 flex items-center -translate-y-1/2"
                     >
-                      <span className="h-2.5 w-2.5 -ml-1 rounded-full bg-rose-500 ring-2 ring-white shadow-sm" />
-                      <span className="flex-1 h-[2px] bg-rose-500/80" />
+                      <span className="h-2.5 w-2.5 -ml-1 rounded-full bg-indigo-600 ring-2 ring-white shadow-sm" />
+                      <span className="flex-1 h-[2px] bg-indigo-600/90" />
+                      <span className="mr-0.5 rounded bg-indigo-600 px-1 py-px text-[9px] font-bold text-white tabular-nums shadow-sm">
+                        {currentTimeLabel}
+                      </span>
                     </div>
                   )}
 
@@ -253,6 +317,7 @@ export function WeeklyCalendarGrid({
                     <ScheduledTaskBlock
                       key={item.schedule.id}
                       positioned={item}
+                      isPastDay={day.isPast}
                       onToggleStatus={onToggleStatus}
                       onEditSchedule={onEditSchedule}
                       onDeleteSchedule={onDeleteSchedule}

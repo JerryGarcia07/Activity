@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, Loader2, RefreshCw } from 'lucide-react';
 import { WeeklyPlanner } from './components/calendar/WeeklyPlanner';
 import { Header } from './components/layout/Header';
@@ -21,6 +21,7 @@ import {
   formatWeekRangeLabel,
   getMondayOfWeek,
   getWeekDays,
+  isDateInPast,
   parseIsoDateLocal,
   toIsoDateString,
 } from './utils/calendar';
@@ -33,6 +34,7 @@ export function App() {
     isMutating,
     loadError,
     toasts,
+    pushToast,
     dismissToast,
     refreshTasks,
     createTask,
@@ -58,9 +60,24 @@ export function App() {
     useState<ScheduleModalTarget | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
 
+  const [todayIso, setTodayIso] = useState<string>(() =>
+    toIsoDateString(new Date())
+  );
+
+  // Actualizar la fecha local real si el usuario deja la pestaña abierta al pasar la medianoche
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      const next = toIsoDateString(new Date());
+      setTodayIso((prev) => (prev === next ? prev : next));
+    }, 60_000);
+    return () => window.clearInterval(interval);
+  }, []);
+
+  const todayDate = useMemo(() => parseIsoDateLocal(todayIso), [todayIso]);
+
   const weekDays = useMemo(
-    () => getWeekDays(currentWeekMonday),
-    [currentWeekMonday]
+    () => getWeekDays(currentWeekMonday, todayDate),
+    [currentWeekMonday, todayDate]
   );
 
   const weekRangeLabel = useMemo(
@@ -69,9 +86,9 @@ export function App() {
   );
 
   const isCurrentWeek = useMemo(() => {
-    const todayMondayIso = toIsoDateString(getMondayOfWeek(new Date()));
+    const todayMondayIso = toIsoDateString(getMondayOfWeek(todayDate));
     return toIsoDateString(currentWeekMonday) === todayMondayIso;
-  }, [currentWeekMonday]);
+  }, [currentWeekMonday, todayDate]);
 
   const panelTaskCount = useMemo(() => {
     const reusable = tasks.filter((t) => t.taskType === 'reusable').length;
@@ -108,9 +125,10 @@ export function App() {
   };
 
   const handleOpenQuickScheduleModal = (task: Task) => {
-    const defaultDate = isCurrentWeek
-      ? toIsoDateString(new Date())
-      : weekDays[0]?.isoDate ?? toIsoDateString(new Date());
+    const candidate = isCurrentWeek
+      ? todayIso
+      : weekDays[0]?.isoDate ?? todayIso;
+    const defaultDate = isDateInPast(candidate, todayDate) ? todayIso : candidate;
     setScheduleModalTarget({
       mode: 'create',
       task,
@@ -199,6 +217,12 @@ export function App() {
               }
               onDropScheduleToPool={(schedule) =>
                 void deleteScheduleInstance(schedule)
+              }
+              onBlockedPastDrop={() =>
+                pushToast(
+                  'error',
+                  'Este día ya terminó; no se pueden agregar más tareas.'
+                )
               }
             />
           ) : (

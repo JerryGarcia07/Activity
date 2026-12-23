@@ -357,6 +357,7 @@ export function useTasks() {
     isMutating,
     loadError,
     toasts,
+    pushToast,
     dismissToast,
     refreshTasks: fetchTasks,
     createTask,

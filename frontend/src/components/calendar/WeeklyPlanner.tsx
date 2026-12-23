@@ -23,6 +23,7 @@ import {
 } from '../../types/task';
 import {
   calculateDroppedSchedule,
+  isDateInPast,
   SLOT_HEIGHT_PX,
   SLOT_MINUTES,
   timeToMinutes,
@@ -57,6 +58,7 @@ interface WeeklyPlannerProps {
   onDeleteTask: (task: Task) => void;
   onDeleteSchedule: (schedule: TaskScheduleInstance) => void;
   onDropScheduleToPool: (schedule: TaskScheduleInstance) => void;
+  onBlockedPastDrop: () => void;
 }
 
 type ActiveDragData =
@@ -76,7 +78,9 @@ const slotCollisionDetection: CollisionDetection = (args) => {
   if (pointerCollisions.length > 0) {
     return pointerCollisions;
   }
-  return rectIntersection(args);
+  // Como respaldo (p. ej. si el usuario suelta en el panel derecho), considerar solo 'pending-pool'
+  // para no desviar nunca un arrastre desde un día cerrado hacia un día abierto vecino.
+  return rectIntersection(args).filter((c) => c.id === 'pending-pool');
 };
 
 function getEventClientY(event: Event): number | null {
@@ -105,6 +109,7 @@ export function WeeklyPlanner({
   onDeleteTask,
   onDeleteSchedule,
   onDropScheduleToPool,
+  onBlockedPastDrop,
 }: WeeklyPlannerProps) {
   const [activeDrag, setActiveDrag] = useState<ActiveDragData | null>(null);
   const [dropPreview, setDropPreview] = useState<DropPreviewState | null>(null);
@@ -181,6 +186,11 @@ export function WeeklyPlanner({
       | undefined;
 
     if (overData?.type === 'calendar-slot') {
+      if (isDateInPast(overData.isoDate)) {
+        setDropPreview(null);
+        return;
+      }
+
       const existingStart =
         activeDrag.kind === 'calendar-schedule'
           ? activeDrag.schedule.startTime
@@ -226,6 +236,11 @@ export function WeeklyPlanner({
     if (!overData) return;
 
     if (overData.type === 'calendar-slot') {
+      if (isDateInPast(overData.isoDate)) {
+        onBlockedPastDrop();
+        return;
+      }
+
       if (currentDrag.kind === 'pool-task') {
         const { startTime, endTime } = calculateDroppedSchedule({
           slotIndex: overData.slotIndex,

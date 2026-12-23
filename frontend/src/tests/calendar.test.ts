@@ -9,6 +9,7 @@ import {
   formatWeekRangeLabel,
   getMondayOfWeek,
   getWeekDays,
+  isDateInPast,
   toIsoDateString,
 } from '../utils/calendar';
 
@@ -236,5 +237,44 @@ describe('Cálculos de calendario semanal (lunes-domingo) e intervalos Drag & Dr
     expect(full.message).toBe(
       '¡Felicidades! Completaste todas tus tareas de la semana. ¡Sigue con ese ritmo!'
     );
+  });
+
+  it('marca correctamente isToday e isPast según la fecha real (nunca por índice de columna)', () => {
+    const today = new Date(2026, 11, 23); // Miércoles 23 dic 2026
+
+    // Semana actual (21..27 dic 2026): Lun/Mar pasados, Mié hoy, Jue..Dom futuros
+    const currentWeek = getWeekDays(new Date(2026, 11, 21), today);
+    expect(currentWeek.map((d) => d.isPast)).toEqual([
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
+    expect(currentWeek.map((d) => d.isToday)).toEqual([
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+    ]);
+
+    // Semana pasada (14..20 dic 2026): todos cerrados, ninguno es hoy
+    const pastWeek = getWeekDays(new Date(2026, 11, 14), today);
+    expect(pastWeek.every((d) => d.isPast)).toBe(true);
+    expect(pastWeek.some((d) => d.isToday)).toBe(false);
+
+    // Semana futura (28 dic 2026..3 ene 2027): ninguno cerrado, ninguno es hoy
+    const futureWeek = getWeekDays(new Date(2026, 11, 28), today);
+    expect(futureWeek.some((d) => d.isPast)).toBe(false);
+    expect(futureWeek.some((d) => d.isToday)).toBe(false);
+
+    expect(isDateInPast('2026-12-22', today)).toBe(true);
+    expect(isDateInPast('2026-12-23', today)).toBe(false);
+    expect(isDateInPast('2026-12-24', today)).toBe(false);
   });
 });

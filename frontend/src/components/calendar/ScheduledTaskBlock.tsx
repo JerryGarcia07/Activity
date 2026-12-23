@@ -14,6 +14,7 @@ import { getTaskColorScheme } from '../../utils/taskColors';
 
 interface ScheduledTaskBlockProps {
   positioned: PositionedSchedule;
+  isPastDay?: boolean;
   onToggleStatus: (schedule: TaskScheduleInstance) => void;
   onEditSchedule: (schedule: TaskScheduleInstance) => void;
   onDeleteSchedule: (schedule: TaskScheduleInstance) => void;
@@ -22,6 +23,7 @@ interface ScheduledTaskBlockProps {
 
 export function ScheduledTaskBlock({
   positioned,
+  isPastDay = false,
   onToggleStatus,
   onEditSchedule,
   onDeleteSchedule,
@@ -38,7 +40,7 @@ export function ScheduledTaskBlock({
       schedule,
       source: 'calendar',
     },
-    disabled: liveEndMinutes !== null,
+    disabled: liveEndMinutes !== null || isPastDay,
   });
 
   const effectiveEndMinutes = liveEndMinutes ?? endMinutes;
@@ -124,12 +126,19 @@ export function ScheduledTaskBlock({
         onEditSchedule(schedule);
       }}
       className={`group absolute z-10 flex flex-col justify-start overflow-hidden rounded-xl border pl-2 pr-1.5 py-1 shadow-soft select-none transition-all duration-150 ${
-        colors.bg
-      } ${colors.border} ${colors.ring} ${
+        isPastDay ? 'bg-white/95 border-slate-300/90' : `${colors.bg} ${colors.border} ${colors.ring}`
+      } ${
         isDragging
           ? 'opacity-25 shadow-none scale-[0.98]'
-          : 'cursor-grab active:cursor-grabbing hover:shadow-card hover:ring-2 hover:z-20'
+          : isPastDay
+            ? 'saturate-[0.4] opacity-90 cursor-not-allowed hover:opacity-100'
+            : 'cursor-grab active:cursor-grabbing hover:shadow-card hover:ring-2 hover:z-20'
       } ${liveEndMinutes !== null ? 'z-30 ring-2 ring-indigo-400/70 shadow-card' : ''}`}
+      title={
+        isPastDay
+          ? 'Día cerrado — puedes revisar o marcar el estado de esta tarea, pero no agregar ni mover tareas en fechas pasadas.'
+          : undefined
+      }
     >
       {/* Barra vertical de acento moderna */}
       <span
@@ -260,16 +269,18 @@ export function ScheduledTaskBlock({
         </button>
       </div>
 
-      {/* Tirador inferior para ajustar la duración en intervalos de 30 minutos */}
-      <div
-        data-testid={`resize-handle-${schedule.id}`}
-        onPointerDown={handleResizePointerDown}
-        onClick={(e) => e.stopPropagation()}
-        title="Arrastra para ajustar la duración (intervalos de 30 min)"
-        className="absolute inset-x-0 bottom-0 h-2.5 cursor-ns-resize flex items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-black/5 transition-opacity"
-      >
-        <span className="h-[3px] w-7 rounded-full bg-slate-400/75" />
-      </div>
+      {/* Tirador inferior para ajustar la duración en intervalos de 30 minutos (deshabilitado en días cerrados) */}
+      {!isPastDay && (
+        <div
+          data-testid={`resize-handle-${schedule.id}`}
+          onPointerDown={handleResizePointerDown}
+          onClick={(e) => e.stopPropagation()}
+          title="Arrastra para ajustar la duración (intervalos de 30 min)"
+          className="absolute inset-x-0 bottom-0 h-2.5 cursor-ns-resize flex items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-black/5 transition-opacity"
+        >
+          <span className="h-[3px] w-7 rounded-full bg-slate-400/75" />
+        </div>
+      )}
     </div>
   );
 }

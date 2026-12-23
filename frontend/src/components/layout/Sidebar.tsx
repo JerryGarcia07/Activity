@@ -89,8 +89,8 @@ export function Sidebar({
                 : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'
             }`}
           >
-            <span className="flex items-center gap-2.5">
-              <CalendarDays className="h-4 w-4" />
+            <span className="flex items-center gap-2 whitespace-nowrap">
+              <CalendarDays className="h-4 w-4 shrink-0" />
               Planificador semanal
             </span>
           </button>
@@ -174,7 +174,7 @@ export function Sidebar({
 
   return (
     <>
-      <aside className="hidden lg:block lg:w-52 xl:w-56 lg:shrink-0">
+      <aside className="hidden lg:block lg:w-56 xl:w-56 lg:shrink-0">
         {navContent}
       </aside>
 

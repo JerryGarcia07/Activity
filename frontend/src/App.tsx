@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AlertCircle, CalendarDays, Loader2, RefreshCw } from 'lucide-react';
+import { AlertCircle, Loader2, RefreshCw } from 'lucide-react';
 import { AuthScreen } from './components/auth/AuthScreen';
+import { AuthTransitionScreen } from './components/auth/AuthTransitionScreen';
 import { WeeklyPlanner } from './components/calendar/WeeklyPlanner';
 import { Header } from './components/layout/Header';
 import { Sidebar } from './components/layout/Sidebar';
@@ -30,34 +31,41 @@ import {
 } from './utils/calendar';
 
 export function App() {
-  const { user, isAuthLoading, logout } = useAuth();
+  const {
+    user,
+    isLoadingSession,
+    justAuthenticated,
+    clearJustAuthenticated,
+    logout,
+  } = useAuth();
 
-  if (isAuthLoading) {
-    return (
-      <div className="flex h-dvh w-screen flex-col items-center justify-center gap-3 bg-[#F6F7FA] text-slate-600">
-        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/25">
-          <CalendarDays className="h-5 w-5" />
-        </div>
-        <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
-          <Loader2 className="h-4 w-4 animate-spin text-indigo-500" />
-          Verificando sesión...
-        </div>
-      </div>
-    );
+  if (isLoadingSession) {
+    return <AuthTransitionScreen message="Verificando sesión..." />;
   }
 
   if (!user) {
     return <AuthScreen />;
   }
 
-  return <AuthenticatedPlannerApp user={user} onLogout={logout} />;
+  return (
+    <AuthenticatedPlannerApp
+      user={user}
+      justAuthenticated={justAuthenticated}
+      onEntryComplete={clearJustAuthenticated}
+      onLogout={logout}
+    />
+  );
 }
 
 function AuthenticatedPlannerApp({
   user,
+  justAuthenticated,
+  onEntryComplete,
   onLogout,
 }: {
   user: AuthUser;
+  justAuthenticated: boolean;
+  onEntryComplete: () => void;
   onLogout: () => void;
 }) {
   const {
@@ -86,6 +94,57 @@ function AuthenticatedPlannerApp({
   );
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isMobileTasksPanelOpen, setIsMobileTasksPanelOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  // Controla la pantalla intermedia breve al iniciar sesión o registrarse
+  const [showEntryOverlay, setShowEntryOverlay] = useState(justAuthenticated);
+  const [isEntryOverlayExiting, setIsEntryOverlayExiting] = useState(false);
+  const [minDelayPassed, setMinDelayPassed] = useState(!justAuthenticated);
+
+  useEffect(() => {
+    if (!justAuthenticated) return;
+    setShowEntryOverlay(true);
+    setIsEntryOverlayExiting(false);
+    setMinDelayPassed(false);
+
+    const minTimer = window.setTimeout(() => {
+      setMinDelayPassed(true);
+    }, 380);
+
+    return () => {
+      window.clearTimeout(minTimer);
+    };
+  }, [justAuthenticated]);
+
+  useEffect(() => {
+    if (!showEntryOverlay || !minDelayPassed || isLoading) return;
+    setIsEntryOverlayExiting(true);
+
+    const exitTimer = window.setTimeout(() => {
+      setShowEntryOverlay(false);
+      setIsEntryOverlayExiting(false);
+      onEntryComplete();
+    }, 240);
+
+    return () => {
+      window.clearTimeout(exitTimer);
+    };
+  }, [showEntryOverlay, minDelayPassed, isLoading, onEntryComplete]);
+
+  useEffect(() => {
+    if (!isLoggingOut) return;
+    const logoutTimer = window.setTimeout(() => {
+      onLogout();
+    }, 220);
+
+    return () => {
+      window.clearTimeout(logoutTimer);
+    };
+  }, [isLoggingOut, onLogout]);
+
+  const handleRequestLogout = () => {
+    setIsLoggingOut(true);
+  };
 
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
@@ -179,17 +238,22 @@ function AuthenticatedPlannerApp({
   };
 
   return (
-    <div className="flex h-dvh w-screen overflow-hidden bg-[#F6F7FA] text-slate-900">
-      <Sidebar
-        activeSection={activeSection}
-        onSelectSection={setActiveSection}
-        tasks={tasks}
-        allSchedules={allSchedules}
-        user={user}
-        onLogout={onLogout}
-        isMobileOpen={isMobileMenuOpen}
-        onCloseMobile={() => setIsMobileMenuOpen(false)}
-      />
+    <>
+      <div
+        className={`flex h-dvh w-screen overflow-hidden bg-[#F6F7FA] text-slate-900 ${
+          isLoggingOut ? 'animate-view-exit' : 'animate-view-enter'
+        }`}
+      >
+        <Sidebar
+          activeSection={activeSection}
+          onSelectSection={setActiveSection}
+          tasks={tasks}
+          allSchedules={allSchedules}
+          user={user}
+          onLogout={handleRequestLogout}
+          isMobileOpen={isMobileMenuOpen}
+          onCloseMobile={() => setIsMobileMenuOpen(false)}
+        />
 
       <div className="flex flex-1 flex-col min-w-0 overflow-hidden">
         <Header
@@ -326,6 +390,15 @@ function AuthenticatedPlannerApp({
       />
 
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
-    </div>
+      </div>
+
+      {showEntryOverlay && (
+        <AuthTransitionScreen
+          message="Cargando tu planificador..."
+          isExiting={isEntryOverlayExiting}
+          isOverlay
+        />
+      )}
+    </>
   );
 }

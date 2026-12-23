@@ -16,14 +16,13 @@ type AuthMode = 'login' | 'register';
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function AuthScreen() {
-  const { login, register } = useAuth();
+  const { login, register, isAuthenticating } = useAuth();
   const [mode, setMode] = useState<AuthMode>('login');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const switchMode = (nextMode: AuthMode) => {
     setMode(nextMode);
@@ -52,7 +51,6 @@ export function AuthScreen() {
       return;
     }
 
-    setIsSubmitting(true);
     try {
       if (mode === 'login') {
         await login({ email: trimmedEmail, password });
@@ -69,14 +67,12 @@ export function AuthScreen() {
           ? err.message
           : 'No se pudo completar la autenticación.'
       );
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
   return (
     <div className="min-h-dvh w-full bg-[#F6F7FA] flex flex-col items-center justify-center p-4 sm:p-6">
-      <div className="w-full max-w-md animate-scale-in">
+      <div className="w-full max-w-md animate-view-enter">
         {/* Marca Planifica */}
         <div className="flex flex-col items-center text-center mb-6">
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/25 mb-3">
@@ -223,12 +219,18 @@ export function AuthScreen() {
 
             <button
               type="submit"
-              disabled={isSubmitting}
+              disabled={isAuthenticating}
               data-testid="auth-submit"
               className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-indigo-500/25 hover:bg-indigo-700 active:scale-[0.99] disabled:opacity-60 transition-all mt-2"
             >
-              {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
-              {mode === 'login' ? 'Iniciar sesión' : 'Crear cuenta'}
+              {isAuthenticating && <Loader2 className="h-4 w-4 animate-spin" />}
+              {isAuthenticating
+                ? mode === 'login'
+                  ? 'Iniciando sesión...'
+                  : 'Creando cuenta...'
+                : mode === 'login'
+                  ? 'Iniciar sesión'
+                  : 'Crear cuenta'}
             </button>
           </form>
 

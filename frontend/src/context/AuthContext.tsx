@@ -18,7 +18,10 @@ import { AuthUser, LoginPayload, RegisterPayload } from '../types/auth';
 interface AuthContextValue {
   user: AuthUser | null;
   token: string | null;
-  isAuthLoading: boolean;
+  isLoadingSession: boolean;
+  isAuthenticating: boolean;
+  justAuthenticated: boolean;
+  clearJustAuthenticated: () => void;
   login: (payload: LoginPayload) => Promise<void>;
   register: (payload: RegisterPayload) => Promise<void>;
   logout: () => void;
@@ -29,14 +32,21 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(() => getStoredAuthToken());
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [isAuthLoading, setIsAuthLoading] = useState<boolean>(
-    () => Boolean(getStoredAuthToken())
+  const [isLoadingSession, setIsLoadingSession] = useState<boolean>(() =>
+    Boolean(getStoredAuthToken())
   );
+  const [isAuthenticating, setIsAuthenticating] = useState<boolean>(false);
+  const [justAuthenticated, setJustAuthenticated] = useState<boolean>(false);
+
+  const clearJustAuthenticated = useCallback(() => {
+    setJustAuthenticated(false);
+  }, []);
 
   const logout = useCallback(() => {
     setStoredAuthToken(null);
     setToken(null);
     setUser(null);
+    setJustAuthenticated(false);
   }, []);
 
   useEffect(() => {
@@ -51,12 +61,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const savedToken = getStoredAuthToken();
     if (!savedToken) {
-      setIsAuthLoading(false);
+      setIsLoadingSession(false);
       return;
     }
 
     let cancelled = false;
-    setIsAuthLoading(true);
+    setIsLoadingSession(true);
     authApi
       .me()
       .then((res) => {
@@ -74,7 +84,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       })
       .finally(() => {
         if (!cancelled) {
-          setIsAuthLoading(false);
+          setIsLoadingSession(false);
         }
       });
 
@@ -84,18 +94,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = useCallback(async (payload: LoginPayload): Promise<void> => {
-    const res = await authApi.login(payload);
-    setStoredAuthToken(res.token);
-    setToken(res.token);
-    setUser(res.user);
+    setIsAuthenticating(true);
+    try {
+      const res = await authApi.login(payload);
+      setStoredAuthToken(res.token);
+      setJustAuthenticated(true);
+      setToken(res.token);
+      setUser(res.user);
+    } finally {
+      setIsAuthenticating(false);
+    }
   }, []);
 
   const register = useCallback(
     async (payload: RegisterPayload): Promise<void> => {
-      const res = await authApi.register(payload);
-      setStoredAuthToken(res.token);
-      setToken(res.token);
-      setUser(res.user);
+      setIsAuthenticating(true);
+      try {
+        const res = await authApi.register(payload);
+        setStoredAuthToken(res.token);
+        setJustAuthenticated(true);
+        setToken(res.token);
+        setUser(res.user);
+      } finally {
+        setIsAuthenticating(false);
+      }
     },
     []
   );
@@ -104,12 +126,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       user,
       token,
-      isAuthLoading,
+      isLoadingSession,
+      isAuthenticating,
+      justAuthenticated,
+      clearJustAuthenticated,
       login,
       register,
       logout,
     }),
-    [user, token, isAuthLoading, login, register, logout]
+    [
+      user,
+      token,
+      isLoadingSession,
+      isAuthenticating,
+      justAuthenticated,
+      clearJustAuthenticated,
+      login,
+      register,
+      logout,
+    ]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

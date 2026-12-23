@@ -24,6 +24,7 @@ interface AuthContextValue {
   clearJustAuthenticated: () => void;
   login: (payload: LoginPayload) => Promise<void>;
   register: (payload: RegisterPayload) => Promise<void>;
+  completeTour: () => Promise<void>;
   logout: () => void;
 }
 
@@ -122,6 +123,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     []
   );
 
+  const completeTour = useCallback(async (): Promise<void> => {
+    setUser((prev) => (prev ? { ...prev, hasSeenTour: true } : prev));
+    try {
+      const res = await authApi.markTourCompleted();
+      setUser(res.user);
+    } catch {
+      // Ya se actualizó en memoria; si falla red puntual no bloquear la UI
+    }
+  }, []);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
@@ -132,6 +143,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       clearJustAuthenticated,
       login,
       register,
+      completeTour,
       logout,
     }),
     [
@@ -143,6 +155,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       clearJustAuthenticated,
       login,
       register,
+      completeTour,
       logout,
     ]
   );

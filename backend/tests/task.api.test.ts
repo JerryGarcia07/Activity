@@ -78,12 +78,25 @@ describe('Autenticación JWT y API REST de tareas aislada por usuario', () => {
     const noTokenMe = await request(app).get('/api/auth/me');
     expect(noTokenMe.status).toBe(401);
 
-    // /api/auth/me con token válido -> 200
+    // /api/auth/me con token válido -> 200 (hasSeenTour inicialmente false)
     const okMe = await request(app)
       .get('/api/auth/me')
       .set('Authorization', `Bearer ${okLogin.body.token}`);
     expect(okMe.status).toBe(200);
     expect(okMe.body.user.name).toBe('Ana Torres');
+    expect(okMe.body.user.hasSeenTour).toBe(false);
+
+    // Marcar tutorial como completado -> persiste en PostgreSQL
+    const tourRes = await request(app)
+      .patch('/api/auth/tour-completed')
+      .set('Authorization', `Bearer ${okLogin.body.token}`);
+    expect(tourRes.status).toBe(200);
+    expect(tourRes.body.user.hasSeenTour).toBe(true);
+
+    const meAfterTour = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${okLogin.body.token}`);
+    expect(meAfterTour.body.user.hasSeenTour).toBe(true);
   });
 
   it('bloquea acceso a /api/tasks sin token y aísla estrictamente las tareas entre usuarios', async () => {

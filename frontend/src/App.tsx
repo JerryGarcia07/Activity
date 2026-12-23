@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, Loader2, RefreshCw } from 'lucide-react';
 import { AuthScreen } from './components/auth/AuthScreen';
 import { AuthTransitionScreen } from './components/auth/AuthTransitionScreen';
+import { OnboardingTour } from './components/tour/OnboardingTour';
 import { WeeklyPlanner } from './components/calendar/WeeklyPlanner';
 import { Header } from './components/layout/Header';
 import { Sidebar } from './components/layout/Sidebar';
@@ -36,6 +37,7 @@ export function App() {
     isLoadingSession,
     justAuthenticated,
     clearJustAuthenticated,
+    completeTour,
     logout,
   } = useAuth();
 
@@ -52,6 +54,7 @@ export function App() {
       user={user}
       justAuthenticated={justAuthenticated}
       onEntryComplete={clearJustAuthenticated}
+      onCompleteTour={completeTour}
       onLogout={logout}
     />
   );
@@ -61,11 +64,13 @@ function AuthenticatedPlannerApp({
   user,
   justAuthenticated,
   onEntryComplete,
+  onCompleteTour,
   onLogout,
 }: {
   user: AuthUser;
   justAuthenticated: boolean;
   onEntryComplete: () => void;
+  onCompleteTour: () => Promise<void>;
   onLogout: () => void;
 }) {
   const {
@@ -95,6 +100,7 @@ function AuthenticatedPlannerApp({
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isMobileTasksPanelOpen, setIsMobileTasksPanelOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [isTourOpen, setIsTourOpen] = useState(false);
 
   // Controla la pantalla intermedia breve al iniciar sesión o registrarse
   const [showEntryOverlay, setShowEntryOverlay] = useState(justAuthenticated);
@@ -143,7 +149,44 @@ function AuthenticatedPlannerApp({
   }, [isLoggingOut, onLogout]);
 
   const handleRequestLogout = () => {
+    setIsTourOpen(false);
     setIsLoggingOut(true);
+  };
+
+  // Lanzar tutorial automáticamente ~400 ms tras finalizar la animación de entrada si el usuario aún no lo vio
+  useEffect(() => {
+    if (
+      user.hasSeenTour ||
+      showEntryOverlay ||
+      isLoading ||
+      isLoggingOut ||
+      Boolean(loadError)
+    ) {
+      return;
+    }
+
+    const tourTimer = window.setTimeout(() => {
+      setActiveSection('planner');
+      setCurrentWeekMonday(getMondayOfWeek(new Date()));
+      setIsTourOpen(true);
+    }, 400);
+
+    return () => {
+      window.clearTimeout(tourTimer);
+    };
+  }, [user.hasSeenTour, showEntryOverlay, isLoading, isLoggingOut, loadError]);
+
+  const handleStartTourManually = () => {
+    setActiveSection('planner');
+    setCurrentWeekMonday(getMondayOfWeek(new Date()));
+    setIsTourOpen(true);
+  };
+
+  const handleFinishTour = () => {
+    setIsTourOpen(false);
+    if (!user.hasSeenTour) {
+      void onCompleteTour();
+    }
   };
 
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
@@ -250,6 +293,7 @@ function AuthenticatedPlannerApp({
           tasks={tasks}
           allSchedules={allSchedules}
           user={user}
+          onStartTour={handleStartTourManually}
           onLogout={handleRequestLogout}
           isMobileOpen={isMobileMenuOpen}
           onCloseMobile={() => setIsMobileMenuOpen(false)}
@@ -399,6 +443,8 @@ function AuthenticatedPlannerApp({
           isOverlay
         />
       )}
+
+      <OnboardingTour isOpen={isTourOpen} onComplete={handleFinishTour} />
     </>
   );
 }

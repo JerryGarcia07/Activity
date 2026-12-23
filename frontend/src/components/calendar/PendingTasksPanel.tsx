@@ -425,7 +425,10 @@ export function PendingTasksPanel({
   return (
     <>
       {/* Panel lateral fijo en escritorio/laptop */}
-      <section className="hidden lg:block lg:w-64 xl:w-[17.5rem] shrink-0 h-full overflow-hidden">
+      <section
+        data-tour="available-tasks"
+        className="hidden lg:block lg:w-64 xl:w-[17.5rem] shrink-0 h-full overflow-hidden"
+      >
         {panelBody}
       </section>
 

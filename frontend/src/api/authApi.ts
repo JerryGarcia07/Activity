@@ -28,4 +28,10 @@ export const authApi = {
       suppressUnauthorizedEvent: true,
     });
   },
+
+  markTourCompleted(): Promise<{ user: AuthUser }> {
+    return apiRequest<{ user: AuthUser }>('/auth/tour-completed', {
+      method: 'PATCH',
+    });
+  },
 };

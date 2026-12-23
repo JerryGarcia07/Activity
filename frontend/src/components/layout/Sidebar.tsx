@@ -2,6 +2,7 @@ import {
   CalendarDays,
   CheckCircle2,
   Clock3,
+  HelpCircle,
   ListTodo,
   LogOut,
   Repeat2,
@@ -16,6 +17,7 @@ interface SidebarProps {
   tasks: Task[];
   allSchedules: TaskScheduleInstance[];
   user: AuthUser;
+  onStartTour: () => void;
   onLogout: () => void;
   isMobileOpen: boolean;
   onCloseMobile: () => void;
@@ -27,6 +29,7 @@ export function Sidebar({
   tasks,
   allSchedules,
   user,
+  onStartTour,
   onLogout,
   isMobileOpen,
   onCloseMobile,
@@ -199,6 +202,19 @@ export function Sidebar({
               </p>
             </div>
           </div>
+
+          <button
+            type="button"
+            data-testid="replay-tour-button"
+            onClick={() => {
+              onCloseMobile();
+              onStartTour();
+            }}
+            className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-indigo-100 bg-indigo-50/70 px-3 py-1.5 text-[11.5px] font-semibold text-indigo-700 hover:bg-indigo-100 hover:border-indigo-200 transition-colors"
+          >
+            <HelpCircle className="h-3.5 w-3.5" />
+            Ver tutorial
+          </button>
 
           <button
             type="button"

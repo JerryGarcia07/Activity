@@ -99,6 +99,7 @@ export class AuthService {
       id: userWithPassword.id,
       name: userWithPassword.name,
       email: userWithPassword.email,
+      hasSeenTour: userWithPassword.hasSeenTour,
       createdAt: userWithPassword.createdAt,
     };
 
@@ -113,6 +114,14 @@ export class AuthService {
         'La sesión pertenece a una cuenta que ya no existe.',
         401
       );
+    }
+    return user;
+  }
+
+  async markTourCompleted(userId: string): Promise<PublicUser> {
+    const user = await this.repository.markTourCompleted(userId);
+    if (!user) {
+      throw new AppError('Usuario no encontrado.', 404);
     }
     return user;
   }

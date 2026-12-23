@@ -75,7 +75,10 @@ export function Header({
             <>
               {/* Navegación semanal dinámica en escritorio y tablet */}
               <div className="hidden sm:flex items-center gap-1.5">
-                <div className="flex items-center rounded-xl border border-slate-200/90 bg-slate-50/80 p-0.5 shadow-soft">
+                <div
+                  data-tour="week-nav"
+                  className="flex items-center rounded-xl border border-slate-200/90 bg-slate-50/80 p-0.5 shadow-soft"
+                >
                   <button
                     type="button"
                     onClick={onPrevWeek}
@@ -139,6 +142,7 @@ export function Header({
 
           <button
             type="button"
+            data-tour="new-task-btn"
             onClick={onOpenNewTask}
             className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-indigo-600 px-3 sm:px-3.5 text-xs sm:text-[13px] font-semibold text-white shadow-sm shadow-indigo-500/25 hover:bg-indigo-700 active:scale-[0.98] transition-all"
           >
@@ -152,7 +156,10 @@ export function Header({
       {/* Navegación semanal dedicada para pantallas móviles */}
       {activeSection === 'planner' && (
         <div className="mt-2.5 flex sm:hidden items-center gap-1.5">
-          <div className="flex flex-1 items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50/90 p-0.5">
+          <div
+            data-tour="week-nav"
+            className="flex flex-1 items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50/90 p-0.5"
+          >
             <button
               type="button"
               onClick={onPrevWeek}

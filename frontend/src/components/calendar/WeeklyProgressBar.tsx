@@ -67,6 +67,7 @@ export function WeeklyProgressBar({
       className="shrink-0 bg-[#F6F7FA]/80 border-b border-slate-200/80 px-3 sm:px-5 lg:px-6 py-2.5"
     >
       <div
+        data-tour="progress-bar"
         className={`relative overflow-hidden rounded-xl border px-3.5 py-2.5 shadow-soft transition-colors duration-500 ${
           isComplete
             ? 'bg-emerald-50/90 border-emerald-200/90'

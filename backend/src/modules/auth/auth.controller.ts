@@ -49,4 +49,20 @@ export class AuthController {
       next(error);
     }
   };
+
+  completeTour = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      if (!req.user?.id) {
+        throw new AppError('No autenticado.', 401);
+      }
+      const user = await this.service.markTourCompleted(req.user.id);
+      res.status(200).json({ user });
+    } catch (error) {
+      next(error);
+    }
+  };
 }

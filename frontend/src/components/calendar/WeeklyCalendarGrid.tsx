@@ -259,6 +259,7 @@ export function WeeklyCalendarGrid({
                   key={day.isoDate}
                   data-testid={`day-column-${day.isoDate}`}
                   data-today={day.isToday ? 'true' : undefined}
+                  data-tour={day.isToday ? 'today-column' : undefined}
                   data-closed={day.isPast ? 'true' : undefined}
                   style={{ height: `${totalDayHeightPx}px` }}
                   className={`relative ${

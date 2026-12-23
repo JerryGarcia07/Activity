@@ -2,6 +2,7 @@ export interface PublicUser {
   id: string;
   name: string;
   email: string;
+  hasSeenTour: boolean;
   createdAt: string;
 }
 

@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertCircle, Loader2, RefreshCw } from 'lucide-react';
 import { AuthScreen } from './components/auth/AuthScreen';
 import { AuthTransitionScreen } from './components/auth/AuthTransitionScreen';
+import { LandingPage } from './components/landing/LandingPage';
 import { OnboardingTour } from './components/tour/OnboardingTour';
 import { WeeklyPlanner } from './components/calendar/WeeklyPlanner';
 import { Header } from './components/layout/Header';
@@ -31,6 +32,15 @@ import {
   toIsoDateString,
 } from './utils/calendar';
 
+type AppRoute = '/' | '/login' | '/register' | '/app';
+
+function normalizeRoute(pathname: string): AppRoute {
+  if (pathname === '/login') return '/login';
+  if (pathname === '/register') return '/register';
+  if (pathname === '/app') return '/app';
+  return '/';
+}
+
 export function App() {
   const {
     user,
@@ -41,12 +51,77 @@ export function App() {
     logout,
   } = useAuth();
 
+  const [route, setRoute] = useState<AppRoute>(() =>
+    normalizeRoute(window.location.pathname)
+  );
+
+  const navigate = useCallback((nextPath: AppRoute, replace = false) => {
+    const current = window.location.pathname;
+    if (current !== nextPath) {
+      if (replace) {
+        window.history.replaceState({}, '', nextPath);
+      } else {
+        window.history.pushState({}, '', nextPath);
+      }
+    }
+    setRoute(nextPath);
+    window.scrollTo({ top: 0 });
+  }, []);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setRoute(normalizeRoute(window.location.pathname));
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  // Redirecciones automáticas según estado de autenticación (evitando parpadeo)
+  useEffect(() => {
+    if (isLoadingSession) return;
+
+    if (user && route !== '/app') {
+      navigate('/app', true);
+    } else if (!user && route === '/app') {
+      navigate('/login', true);
+    } else if (!user && window.location.pathname !== route) {
+      window.history.replaceState({}, '', route);
+    }
+  }, [user, isLoadingSession, route, navigate]);
+
+  const handleLogout = useCallback(() => {
+    logout();
+    navigate('/login', true);
+  }, [logout, navigate]);
+
   if (isLoadingSession) {
     return <AuthTransitionScreen message="Verificando sesión..." />;
   }
 
   if (!user) {
-    return <AuthScreen />;
+    if (route === '/login') {
+      return (
+        <AuthScreen
+          initialMode="login"
+          onModeChange={(nextMode) =>
+            navigate(nextMode === 'login' ? '/login' : '/register', true)
+          }
+          onBackToLanding={() => navigate('/')}
+        />
+      );
+    }
+    if (route === '/register') {
+      return (
+        <AuthScreen
+          initialMode="register"
+          onModeChange={(nextMode) =>
+            navigate(nextMode === 'login' ? '/login' : '/register', true)
+          }
+          onBackToLanding={() => navigate('/')}
+        />
+      );
+    }
+    return <LandingPage onNavigate={(path) => navigate(path)} />;
   }
 
   return (
@@ -55,7 +130,7 @@ export function App() {
       justAuthenticated={justAuthenticated}
       onEntryComplete={clearJustAuthenticated}
       onCompleteTour={completeTour}
-      onLogout={logout}
+      onLogout={handleLogout}
     />
   );
 }

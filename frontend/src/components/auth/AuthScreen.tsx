@@ -1,7 +1,8 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { CredentialResponse, GoogleLogin } from '@react-oauth/google';
 import {
   AlertCircle,
+  ArrowLeft,
   CalendarDays,
   Eye,
   EyeOff,
@@ -14,23 +15,39 @@ import { useAuth } from '../../context/AuthContext';
 
 type AuthMode = 'login' | 'register';
 
+interface AuthScreenProps {
+  initialMode?: AuthMode;
+  onModeChange?: (mode: AuthMode) => void;
+  onBackToLanding?: () => void;
+}
+
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const GOOGLE_CLIENT_ID = (
   (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined) || ''
 ).trim();
 
-export function AuthScreen() {
+export function AuthScreen({
+  initialMode = 'login',
+  onModeChange,
+  onBackToLanding,
+}: AuthScreenProps) {
   const { login, register, loginWithGoogle, isAuthenticating } = useAuth();
-  const [mode, setMode] = useState<AuthMode>('login');
+  const [mode, setMode] = useState<AuthMode>(initialMode);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    setMode(initialMode);
+    setError(null);
+  }, [initialMode]);
+
   const switchMode = (nextMode: AuthMode) => {
     setMode(nextMode);
     setError(null);
+    onModeChange?.(nextMode);
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -95,6 +112,19 @@ export function AuthScreen() {
   return (
     <div className="min-h-dvh w-full bg-[#F6F7FA] flex flex-col items-center justify-center p-4 sm:p-6">
       <div className="w-full max-w-md animate-view-enter">
+        {onBackToLanding && (
+          <div className="mb-4 flex justify-center sm:justify-start">
+            <button
+              type="button"
+              onClick={onBackToLanding}
+              className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-slate-500 hover:bg-white hover:text-indigo-600"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Volver al inicio
+            </button>
+          </div>
+        )}
+
         {/* Marca Planifica */}
         <div className="flex flex-col items-center text-center mb-6">
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/25 mb-3">

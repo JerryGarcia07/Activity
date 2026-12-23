@@ -64,6 +64,7 @@ export function useTasks() {
           title: task.title,
           description: task.description,
           taskType: task.taskType,
+          color: task.color,
         });
       }
     }

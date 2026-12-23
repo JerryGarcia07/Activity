@@ -51,6 +51,14 @@ const taskStatusSchema = z.enum(['pending', 'completed'], {
   }),
 });
 
+const hexColorSchema = z
+  .string()
+  .trim()
+  .regex(/^#[0-9A-Fa-f]{6}$/, 'El color debe tener formato hexadecimal #RRGGBB.')
+  .transform((val) => val.toUpperCase())
+  .nullable()
+  .optional();
+
 export const createTaskSchema = z.object({
   title: z
     .string({ required_error: 'El título de la tarea es obligatorio.' })
@@ -59,6 +67,7 @@ export const createTaskSchema = z.object({
     .max(200, 'El título no puede superar los 200 caracteres.'),
   description: nullableDescriptionSchema,
   taskType: taskTypeSchema.optional(),
+  color: hexColorSchema,
   scheduledDate: optionalScheduleFieldSchema,
   startTime: optionalScheduleFieldSchema,
   endTime: optionalScheduleFieldSchema,
@@ -74,6 +83,7 @@ export const updateTaskSchema = z
       .optional(),
     description: nullableDescriptionSchema,
     taskType: taskTypeSchema.optional(),
+    color: hexColorSchema,
     status: taskStatusSchema.optional(),
     scheduledDate: optionalScheduleFieldSchema,
     startTime: optionalScheduleFieldSchema,

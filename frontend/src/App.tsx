@@ -247,6 +247,7 @@ export function App() {
       <TaskFormModal
         isOpen={isTaskModalOpen}
         editingTask={editingTask}
+        existingTasks={tasks}
         isSubmitting={isMutating}
         onClose={() => setIsTaskModalOpen(false)}
         onCreate={async (payload) => {

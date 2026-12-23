@@ -7,6 +7,7 @@ export interface TaskScheduleInstance {
   title: string;
   description: string | null;
   taskType: TaskType;
+  color: string;
   scheduledDate: string;
   startTime: string;
   endTime: string;
@@ -19,6 +20,7 @@ export interface Task {
   title: string;
   description: string | null;
   taskType: TaskType;
+  color: string;
   status: TaskStatus;
   createdAt: string;
   scheduledDate: string | null;
@@ -31,6 +33,7 @@ export interface CreateTaskPayload {
   title: string;
   description?: string | null;
   taskType?: TaskType;
+  color?: string;
   scheduledDate?: string | null;
   startTime?: string | null;
   endTime?: string | null;
@@ -40,6 +43,7 @@ export interface UpdateTaskPayload {
   title?: string;
   description?: string | null;
   taskType?: TaskType;
+  color?: string;
   status?: TaskStatus;
   scheduledDate?: string | null;
   startTime?: string | null;

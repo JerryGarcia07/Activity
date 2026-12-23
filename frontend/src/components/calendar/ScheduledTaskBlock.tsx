@@ -10,7 +10,7 @@ import {
   SLOT_HEIGHT_PX,
   SLOT_MINUTES,
 } from '../../utils/calendar';
-import { getTaskColorScheme } from '../../utils/taskColors';
+import { getSolidTaskColor } from '../../utils/taskColors';
 
 interface ScheduledTaskBlockProps {
   positioned: PositionedSchedule;
@@ -61,7 +61,12 @@ export function ScheduledTaskBlock({
 
   const isCompleted = schedule.status === 'completed';
   const isReusable = schedule.taskType === 'reusable';
-  const colors = getTaskColorScheme(schedule.taskId, isCompleted);
+  const solid = getSolidTaskColor(
+    schedule.color,
+    schedule.taskId,
+    isCompleted,
+    isPastDay
+  );
 
   const handleResizePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     e.stopPropagation();
@@ -101,11 +106,15 @@ export function ScheduledTaskBlock({
       ref={setNodeRef}
       data-schedule-block-id={schedule.id}
       data-testid={`scheduled-task-${schedule.id}`}
+      data-color={solid.backgroundColor}
       style={{
         top: `${topPx + 2}px`,
         height: `${Math.max(24, heightPx - 4)}px`,
         left: `calc(${leftPercent}% + 3px)`,
         width: `calc(${widthPercent}% - 6px)`,
+        backgroundColor: solid.backgroundColor,
+        borderColor: solid.borderColor,
+        color: solid.textColor,
       }}
       {...listeners}
       {...attributes}
@@ -125,28 +134,27 @@ export function ScheduledTaskBlock({
         }
         onEditSchedule(schedule);
       }}
-      className={`group absolute z-10 flex flex-col justify-start overflow-hidden rounded-xl border pl-2 pr-1.5 py-1 shadow-soft select-none transition-all duration-150 ${
-        isPastDay ? 'bg-white/95 border-slate-300/90' : `${colors.bg} ${colors.border} ${colors.ring}`
-      } ${
+      className={`group absolute z-10 flex flex-col justify-start overflow-hidden rounded-xl border pl-2.5 pr-1.5 py-1 shadow-sm select-none transition-shadow duration-150 ${
         isDragging
-          ? 'opacity-25 shadow-none scale-[0.98]'
+          ? 'opacity-30 shadow-none scale-[0.98]'
           : isPastDay
-            ? 'saturate-[0.4] opacity-90 cursor-not-allowed hover:opacity-100'
-            : 'cursor-grab active:cursor-grabbing hover:shadow-card hover:ring-2 hover:z-20'
-      } ${liveEndMinutes !== null ? 'z-30 ring-2 ring-indigo-400/70 shadow-card' : ''}`}
+            ? 'cursor-not-allowed'
+            : 'cursor-grab active:cursor-grabbing hover:shadow-md hover:z-20'
+      } ${liveEndMinutes !== null ? 'z-30 ring-2 ring-slate-900 shadow-md' : ''}`}
       title={
         isPastDay
           ? 'Día cerrado — puedes revisar o marcar el estado de esta tarea, pero no agregar ni mover tareas en fechas pasadas.'
-          : undefined
+          : `${schedule.title} (${startTime}–${effectiveEndTime})`
       }
     >
-      {/* Barra vertical de acento moderna */}
+      {/* Barra vertical sólida izquierda integrada al color de la tarjeta */}
       <span
         aria-hidden="true"
-        className={`absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full ${colors.accentBar}`}
+        style={{ backgroundColor: solid.accentColor }}
+        className="absolute inset-y-0 left-0 w-1"
       />
 
-      <div className="flex items-start gap-1 min-w-0">
+      <div className="flex items-start gap-1.5 min-w-0">
         <button
           type="button"
           onPointerDown={(e) => e.stopPropagation()}
@@ -154,87 +162,100 @@ export function ScheduledTaskBlock({
             e.stopPropagation();
             onToggleStatus(schedule);
           }}
-          className={`mt-0.5 flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[4px] border transition-all ${
-            isCompleted
-              ? 'border-emerald-500 bg-emerald-500 text-white'
-              : 'border-slate-400/70 bg-white/90 hover:border-indigo-500'
-          }`}
+          style={{
+            backgroundColor: isCompleted ? '#10B981' : '#FFFFFF',
+            borderColor: isCompleted ? '#047857' : solid.borderColor,
+          }}
+          className="mt-0.5 flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[4px] border cursor-pointer transition-transform hover:scale-105"
           aria-label={
             isCompleted
               ? 'Marcar programación como pendiente'
               : 'Marcar programación como completada'
           }
         >
-          {isCompleted && <Check className="h-2.5 w-2.5 stroke-[3]" />}
+          {isCompleted && <Check className="h-2.5 w-2.5 text-white stroke-[3]" />}
         </button>
 
-        <div className="min-w-0 flex-1 leading-tight">
+        <div className="min-w-0 flex-1 leading-tight text-white">
           {slotsTall <= 1 ? (
-            <div className="flex items-center gap-0.5 min-w-0">
+            <div className="flex items-center gap-1 min-w-0">
               {isReusable && (
-                <Repeat2
-                  className={`h-2.5 w-2.5 shrink-0 ${
-                    isCompleted ? 'text-slate-400' : colors.meta
-                  }`}
-                />
+                <Repeat2 className="h-2.5 w-2.5 shrink-0 text-white" />
               )}
               <p
-                title={`${schedule.title} (${startTime}–${effectiveEndTime})`}
-                className={`text-[10.5px] font-semibold truncate ${colors.title}`}
+                className={`text-[10.5px] font-semibold truncate text-white ${
+                  isCompleted ? 'line-through' : ''
+                }`}
               >
                 {schedule.title}
               </p>
             </div>
           ) : slotsTall === 2 ? (
             <>
-              <div className="flex items-center gap-0.5 min-w-0">
+              <div className="flex items-center gap-1 min-w-0">
                 {isReusable && (
-                  <Repeat2
-                    className={`h-2.5 w-2.5 shrink-0 ${
-                      isCompleted ? 'text-slate-400' : colors.meta
-                    }`}
-                  />
+                  <Repeat2 className="h-2.5 w-2.5 shrink-0 text-white" />
                 )}
                 <p
-                  title={schedule.title}
-                  className={`text-[11px] font-semibold leading-tight truncate ${colors.title}`}
+                  className={`text-[11px] font-semibold leading-tight truncate text-white ${
+                    isCompleted ? 'line-through' : ''
+                  }`}
                 >
                   {schedule.title}
                 </p>
               </div>
-              <p
-                className={`mt-0.5 text-[10px] font-medium truncate tabular-nums ${colors.meta}`}
-              >
-                {startTime}–{effectiveEndTime}
-              </p>
+              <div className="mt-0.5 flex items-center justify-between gap-1">
+                <p
+                  style={{ color: solid.metaTextColor }}
+                  className="text-[10px] font-medium truncate tabular-nums"
+                >
+                  {startTime}–{effectiveEndTime}
+                </p>
+                {isCompleted && (
+                  <span className="rounded bg-emerald-600 px-1 py-px text-[8.5px] font-bold uppercase tracking-wide text-white shrink-0">
+                    Hecho
+                  </span>
+                )}
+              </div>
             </>
           ) : (
             <>
               <div className="flex items-start gap-1 min-w-0">
                 {isReusable && (
-                  <Repeat2
-                    className={`h-3 w-3 mt-0.5 shrink-0 ${
-                      isCompleted ? 'text-slate-400' : colors.meta
-                    }`}
-                  />
+                  <Repeat2 className="h-3 w-3 mt-0.5 shrink-0 text-white" />
                 )}
                 <p
-                  title={schedule.title}
-                  className={`text-[11.5px] font-semibold leading-snug line-clamp-2 ${colors.title}`}
+                  className={`text-[11.5px] font-semibold leading-snug line-clamp-2 text-white ${
+                    isCompleted ? 'line-through' : ''
+                  }`}
                 >
                   {schedule.title}
                 </p>
               </div>
               <p
-                className={`mt-0.5 text-[10px] font-semibold truncate tabular-nums ${colors.meta}`}
+                style={{ color: solid.metaTextColor }}
+                className="mt-0.5 text-[10px] font-semibold truncate tabular-nums"
               >
                 {startTime}–{effectiveEndTime}
               </p>
-              <p className={`text-[9.5px] truncate tabular-nums opacity-80 ${colors.meta}`}>
-                {formatDurationLabel(startTime, effectiveEndTime)}
-              </p>
+              <div className="mt-0.5 flex items-center gap-1.5 flex-wrap">
+                <span
+                  style={{ color: solid.metaTextColor }}
+                  className="text-[9.5px] truncate tabular-nums"
+                >
+                  {formatDurationLabel(startTime, effectiveEndTime)}
+                </span>
+                {isCompleted && (
+                  <span className="rounded bg-emerald-600 px-1.5 py-px text-[9px] font-bold uppercase tracking-wide text-white shrink-0">
+                    Hecho
+                  </span>
+                )}
+              </div>
               {slotsTall >= 5 && schedule.description && (
-                <p className="mt-1 text-[10px] leading-snug text-slate-600/85 line-clamp-2">
+                <p
+                  style={{ color: solid.metaTextColor }}
+                  className="mt-1 text-[10px] leading-snug line-clamp-2"
+                >
                   {schedule.description}
                 </p>
               )}
@@ -243,16 +264,16 @@ export function ScheduledTaskBlock({
         </div>
       </div>
 
-      {/* Acciones rápidas discretas al pasar el cursor (esquina inferior derecha para no tapar el título) */}
+      {/* Acciones rápidas sólidas al pasar el cursor */}
       <div
-        className="hidden sm:group-hover:flex absolute bottom-2 right-1 z-20 items-center gap-0.5 bg-white/95 backdrop-blur-sm border border-slate-200/90 rounded-lg px-0.5 py-0.5 shadow-soft"
+        className="hidden sm:group-hover:flex absolute bottom-2 right-1 z-20 items-center gap-0.5 bg-white border border-slate-200 rounded-lg px-0.5 py-0.5 shadow-sm"
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
       >
         <button
           type="button"
           onClick={() => onEditSchedule(schedule)}
-          className="p-1 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-md"
+          className="p-1 text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 rounded-md"
           title="Editar programación"
           aria-label={`Editar programación de ${schedule.title}`}
         >
@@ -261,7 +282,7 @@ export function ScheduledTaskBlock({
         <button
           type="button"
           onClick={() => onDeleteSchedule(schedule)}
-          className="p-1 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-md"
+          className="p-1 text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded-md"
           title="Eliminar programación"
           aria-label={`Eliminar programación de ${schedule.title}`}
         >
@@ -276,9 +297,9 @@ export function ScheduledTaskBlock({
           onPointerDown={handleResizePointerDown}
           onClick={(e) => e.stopPropagation()}
           title="Arrastra para ajustar la duración (intervalos de 30 min)"
-          className="absolute inset-x-0 bottom-0 h-2.5 cursor-ns-resize flex items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-black/5 transition-opacity"
+          className="absolute inset-x-0 bottom-0 h-2.5 cursor-ns-resize flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
         >
-          <span className="h-[3px] w-7 rounded-full bg-slate-400/75" />
+          <span className="h-[3px] w-7 rounded-full bg-white" />
         </div>
       )}
     </div>

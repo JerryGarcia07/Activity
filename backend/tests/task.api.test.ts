@@ -37,6 +37,7 @@ describe('API REST de tareas y programaciones reutilizables (/api/tasks) con Pos
     expect(emptyStrings.status).toBe(201);
     expect(emptyStrings.body.taskType).toBe('single');
     expect(emptyStrings.body.status).toBe('pending');
+    expect(emptyStrings.body.color).toMatch(/^#[0-9A-Fa-f]{6}$/);
     expect(emptyStrings.body.scheduledDate).toBeNull();
     expect(emptyStrings.body.schedules).toHaveLength(0);
 

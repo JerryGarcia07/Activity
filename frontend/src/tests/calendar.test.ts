@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TaskScheduleInstance } from '../types/task';
+import { Task, TaskScheduleInstance } from '../types/task';
 import {
   addDays,
   calculateDroppedSchedule,
@@ -12,6 +12,11 @@ import {
   isDateInPast,
   toIsoDateString,
 } from '../utils/calendar';
+import {
+  getSolidTaskColor,
+  pickNextTaskColor,
+  TASK_COLOR_PALETTE,
+} from '../utils/taskColors';
 
 describe('Cálculos de calendario semanal (lunes-domingo) e intervalos Drag & Drop', () => {
   it('obtiene siempre el lunes como inicio de semana incluso si la fecha es domingo', () => {
@@ -93,6 +98,7 @@ describe('Cálculos de calendario semanal (lunes-domingo) e intervalos Drag & Dr
         title: 'Trabajar',
         description: null,
         taskType: 'reusable',
+        color: '#4F46E5',
         status: 'pending',
         createdAt: '2026-12-14T10:00:00Z',
         scheduledDate: '2026-12-14',
@@ -105,6 +111,7 @@ describe('Cálculos de calendario semanal (lunes-domingo) e intervalos Drag & Dr
         title: 'Trabajar',
         description: null,
         taskType: 'reusable',
+        color: '#4F46E5',
         status: 'completed',
         createdAt: '2026-12-14T10:00:00Z',
         scheduledDate: '2026-12-14',
@@ -117,6 +124,7 @@ describe('Cálculos de calendario semanal (lunes-domingo) e intervalos Drag & Dr
         title: 'C',
         description: null,
         taskType: 'single',
+        color: '#059669',
         status: 'pending',
         createdAt: '2026-12-14T10:00:00Z',
         scheduledDate: '2026-12-14',
@@ -163,6 +171,7 @@ describe('Cálculos de calendario semanal (lunes-domingo) e intervalos Drag & Dr
       title: 'Tarea',
       description: null,
       taskType: 'single',
+      color: '#4F46E5',
       scheduledDate,
       startTime: '09:00',
       endTime: '10:00',
@@ -276,5 +285,37 @@ describe('Cálculos de calendario semanal (lunes-domingo) e intervalos Drag & Dr
     expect(isDateInPast('2026-12-22', today)).toBe(true);
     expect(isDateInPast('2026-12-23', today)).toBe(false);
     expect(isDateInPast('2026-12-24', today)).toBe(false);
+  });
+
+  it('asigna colores sólidos hexadecimales distintos automáticamente y sin transparencia', () => {
+    const makeTask = (id: string, color: string): Task => ({
+      id,
+      title: `Tarea ${id}`,
+      description: null,
+      taskType: 'single',
+      color,
+      status: 'pending',
+      createdAt: '2026-12-22T10:00:00Z',
+      scheduledDate: null,
+      startTime: null,
+      endTime: null,
+      schedules: [],
+    });
+
+    const first = pickNextTaskColor([]);
+    expect(first).toBe(TASK_COLOR_PALETTE[0].bg);
+
+    const second = pickNextTaskColor([makeTask('1', first)]);
+    expect(second).not.toBe(first);
+    expect(second).toMatch(/^#[0-9A-Fa-f]{6}$/);
+
+    const resolvedActive = getSolidTaskColor('#059669', '1', false);
+    expect(resolvedActive.backgroundColor).toBe('#059669');
+    expect(resolvedActive.textColor).toBe('#FFFFFF');
+
+    const resolvedCompleted = getSolidTaskColor('#059669', '1', true);
+    expect(resolvedCompleted.backgroundColor).toMatch(/^#[0-9A-Fa-f]{6}$/);
+    expect(resolvedCompleted.backgroundColor).not.toBe('#059669');
+    expect(resolvedCompleted.textColor).toBe('#FFFFFF');
   });
 });

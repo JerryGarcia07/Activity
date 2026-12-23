@@ -29,7 +29,7 @@ import {
   timeToMinutes,
   WeekDayInfo,
 } from '../../utils/calendar';
-import { getTaskColorScheme } from '../../utils/taskColors';
+import { getSolidTaskColor } from '../../utils/taskColors';
 import { PendingTasksPanel } from './PendingTasksPanel';
 import { DropPreviewState, WeeklyCalendarGrid } from './WeeklyCalendarGrid';
 import { WeeklyProgressBar } from './WeeklyProgressBar';
@@ -338,8 +338,13 @@ export function WeeklyPlanner({
       ? activeDrag.schedule.taskType === 'reusable'
       : activeDrag.task.taskType === 'reusable'
     : false;
-  const overlayColors = activeDrag
-    ? getTaskColorScheme(overlayTaskId, overlayIsCompleted)
+  const overlayColorHex = activeDrag
+    ? activeDrag.kind === 'calendar-schedule'
+      ? activeDrag.schedule.color
+      : activeDrag.task.color
+    : null;
+  const overlaySolid = activeDrag
+    ? getSolidTaskColor(overlayColorHex, overlayTaskId, overlayIsCompleted)
     : null;
 
   return (
@@ -378,35 +383,43 @@ export function WeeklyPlanner({
       </div>
 
       <DragOverlay dropAnimation={null}>
-        {activeDrag && overlayColors ? (
+        {activeDrag && overlaySolid ? (
           <div
-            className={`relative w-56 rounded-xl border pl-3 pr-3 py-2.5 shadow-float backdrop-blur-md pointer-events-none ${overlayColors.bg} ${overlayColors.border}`}
+            style={{
+              backgroundColor: overlaySolid.backgroundColor,
+              borderColor: overlaySolid.borderColor,
+              color: overlaySolid.textColor,
+            }}
+            className="relative overflow-hidden w-56 rounded-xl border pl-3.5 pr-3 py-2.5 shadow-float pointer-events-none"
           >
             <span
               aria-hidden="true"
-              className={`absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full ${overlayColors.accentBar}`}
+              style={{ backgroundColor: overlaySolid.accentColor }}
+              className="absolute inset-y-0 left-0 w-1"
             />
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 text-white">
               {overlayIsReusable ? (
-                <Repeat2 className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
+                <Repeat2 className="h-3.5 w-3.5 text-white shrink-0" />
               ) : (
-                <GripVertical className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                <GripVertical className="h-3.5 w-3.5 text-white shrink-0" />
               )}
-              <p
-                className={`text-xs font-semibold truncate ${overlayColors.title}`}
-              >
+              <p className="text-xs font-semibold truncate text-white">
                 {overlayTitle}
               </p>
             </div>
             {dropPreview ? (
               <p
-                className={`mt-1 flex items-center gap-1 text-[11px] font-semibold tabular-nums ${overlayColors.meta}`}
+                style={{ color: overlaySolid.metaTextColor }}
+                className="mt-1 flex items-center gap-1 text-[11px] font-semibold tabular-nums"
               >
                 <Clock className="h-3 w-3" />
                 {dropPreview.startTime}–{dropPreview.endTime}
               </p>
             ) : (
-              <p className="mt-0.5 text-[10.5px] text-slate-500">
+              <p
+                style={{ color: overlaySolid.metaTextColor }}
+                className="mt-0.5 text-[10.5px]"
+              >
                 {overlayIsReusable && activeDrag.kind === 'pool-task'
                   ? 'Crear nueva programación en el calendario'
                   : 'Arrastra a un horario del calendario'}

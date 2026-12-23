@@ -11,11 +11,14 @@ import {
   TaskType,
 } from './task.types';
 
+const DEFAULT_TASK_COLOR = '#4F46E5';
+
 interface TaskRow {
   id: string;
   title: string;
   description: string | null;
   task_type: TaskType;
+  color: string | null;
   status: TaskStatus;
   created_at: Date | string;
   scheduled_date: string | null;
@@ -29,6 +32,7 @@ interface ScheduleJoinRow {
   title: string;
   description: string | null;
   task_type: TaskType;
+  color: string | null;
   scheduled_date: string;
   start_time: string;
   end_time: string;
@@ -47,6 +51,7 @@ function mapScheduleRow(row: ScheduleJoinRow): TaskScheduleInstance {
     title: row.title,
     description: row.description,
     taskType: row.task_type,
+    color: row.color || DEFAULT_TASK_COLOR,
     scheduledDate: row.scheduled_date,
     startTime: row.start_time,
     endTime: row.end_time,
@@ -64,6 +69,7 @@ function mapRowToTask(row: TaskRow, schedules: TaskScheduleInstance[]): Task {
     title: row.title,
     description: row.description,
     taskType: row.task_type,
+    color: row.color || DEFAULT_TASK_COLOR,
     status: firstSingleSchedule ? firstSingleSchedule.status : row.status,
     createdAt: toIsoString(row.created_at),
     scheduledDate: firstSingleSchedule ? firstSingleSchedule.scheduledDate : null,
@@ -88,6 +94,7 @@ async function querySchedulesForTasks(
       t.title,
       t.description,
       t.task_type,
+      t.color,
       ts.scheduled_date,
       ts.start_time,
       ts.end_time,
@@ -165,7 +172,7 @@ export class TaskRepository {
       conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
     const sql = `
-      SELECT t.id, t.title, t.description, t.task_type, t.status, t.created_at, t.scheduled_date, t.start_time, t.end_time
+      SELECT t.id, t.title, t.description, t.task_type, t.color, t.status, t.created_at, t.scheduled_date, t.start_time, t.end_time
       FROM tasks t
       ${whereClause}
       ORDER BY t.created_at DESC
@@ -185,7 +192,7 @@ export class TaskRepository {
   async findById(id: string): Promise<Task | null> {
     const result = await pool.query<TaskRow>(
       `
-      SELECT id, title, description, task_type, status, created_at, scheduled_date, start_time, end_time
+      SELECT id, title, description, task_type, color, status, created_at, scheduled_date, start_time, end_time
       FROM tasks
       WHERE id = $1
       `,
@@ -237,6 +244,7 @@ export class TaskRepository {
         t.title,
         t.description,
         t.task_type,
+        t.color,
         ts.scheduled_date,
         ts.start_time,
         ts.end_time,
@@ -264,6 +272,7 @@ export class TaskRepository {
         t.title,
         t.description,
         t.task_type,
+        t.color,
         ts.scheduled_date,
         ts.start_time,
         ts.end_time,
@@ -284,6 +293,7 @@ export class TaskRepository {
     title: string;
     description: string | null;
     taskType: TaskType;
+    color: string;
     scheduledDate: string | null;
     startTime: string | null;
     endTime: string | null;
@@ -299,14 +309,15 @@ export class TaskRepository {
 
       const taskResult = await client.query<TaskRow>(
         `
-        INSERT INTO tasks (title, description, task_type, status, scheduled_date, start_time, end_time)
-        VALUES ($1, $2, $3, 'pending', $4, $5, $6)
-        RETURNING id, title, description, task_type, status, created_at, scheduled_date, start_time, end_time
+        INSERT INTO tasks (title, description, task_type, color, status, scheduled_date, start_time, end_time)
+        VALUES ($1, $2, $3, $4, 'pending', $5, $6, $7)
+        RETURNING id, title, description, task_type, color, status, created_at, scheduled_date, start_time, end_time
         `,
         [
           input.title,
           input.description,
           input.taskType,
+          input.color,
           legacyDate,
           legacyStart,
           legacyEnd,
@@ -346,6 +357,7 @@ export class TaskRepository {
       title: string;
       description: string | null;
       taskType: TaskType;
+      color: string;
       status: TaskStatus;
       updateSingleSchedule?: {
         scheduledDate: string | null;
@@ -360,7 +372,7 @@ export class TaskRepository {
       await client.query('BEGIN');
 
       const existingRes = await client.query<TaskRow>(
-        `SELECT id, title, description, task_type, status, created_at, scheduled_date, start_time, end_time FROM tasks WHERE id = $1`,
+        `SELECT id, title, description, task_type, color, status, created_at, scheduled_date, start_time, end_time FROM tasks WHERE id = $1`,
         [id]
       );
       if (existingRes.rowCount === 0) {
@@ -458,17 +470,19 @@ export class TaskRepository {
           title = $1,
           description = $2,
           task_type = $3,
-          status = $4,
-          scheduled_date = $5,
-          start_time = $6,
-          end_time = $7
-        WHERE id = $8
-        RETURNING id, title, description, task_type, status, created_at, scheduled_date, start_time, end_time
+          color = $4,
+          status = $5,
+          scheduled_date = $6,
+          start_time = $7,
+          end_time = $8
+        WHERE id = $9
+        RETURNING id, title, description, task_type, color, status, created_at, scheduled_date, start_time, end_time
         `,
         [
           data.title,
           data.description,
           data.taskType,
+          data.color,
           data.status,
           legacyDate,
           legacyStart,

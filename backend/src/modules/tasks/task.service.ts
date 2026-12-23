@@ -14,10 +14,69 @@ import {
   UpdateTaskInput,
 } from './task.types';
 
+const SOLID_COLOR_PALETTE = [
+  '#4F46E5', // Índigo
+  '#059669', // Esmeralda
+  '#D97706', // Ámbar
+  '#DB2777', // Rosa
+  '#0891B2', // Cian
+  '#7C3AED', // Violeta
+  '#EA580C', // Coral
+  '#2563EB', // Azul
+] as const;
+
 function normalizeNullableField(value?: string | null): string | null {
   if (value === undefined || value === null) return null;
   const trimmed = value.trim();
   return trimmed.length === 0 ? null : trimmed;
+}
+
+function chooseDistinctColor(
+  existingTasks: Task[],
+  scheduledDate: string | null
+): string {
+  const usedSameDay = new Set<string>();
+  const usageCounts = new Map<string, number>();
+  for (const hex of SOLID_COLOR_PALETTE) {
+    usageCounts.set(hex, 0);
+  }
+
+  for (const task of existingTasks) {
+    const upper = task.color.toUpperCase();
+    if (usageCounts.has(upper)) {
+      usageCounts.set(upper, (usageCounts.get(upper) ?? 0) + 1);
+    }
+    if (
+      scheduledDate &&
+      task.schedules.some((s) => s.scheduledDate === scheduledDate)
+    ) {
+      usedSameDay.add(upper);
+    }
+  }
+
+  // Preferir colores no usados ese día ni recientemente; en caso de empate, el menos usado
+  const recentUsed = new Set(
+    existingTasks.slice(0, SOLID_COLOR_PALETTE.length - 1).map((t) => t.color.toUpperCase())
+  );
+
+  const unusedBoth = SOLID_COLOR_PALETTE.find(
+    (c) => !usedSameDay.has(c) && !recentUsed.has(c)
+  );
+  if (unusedBoth) return unusedBoth;
+
+  const unusedSameDay = SOLID_COLOR_PALETTE.find((c) => !usedSameDay.has(c));
+  if (unusedSameDay) return unusedSameDay;
+
+  let bestColor: string = SOLID_COLOR_PALETTE[0];
+  let minCount = Number.POSITIVE_INFINITY;
+  for (const hex of SOLID_COLOR_PALETTE) {
+    const count = usageCounts.get(hex) ?? 0;
+    if (count < minCount) {
+      minCount = count;
+      bestColor = hex;
+    }
+  }
+  return bestColor;
 }
 
 export class TaskService {
@@ -78,10 +137,17 @@ export class TaskService {
 
     validateScheduleConsistency(schedule);
 
+    let assignedColor = input.color ? input.color.toUpperCase() : null;
+    if (!assignedColor) {
+      const existingTasks = await this.repository.findAll();
+      assignedColor = chooseDistinctColor(existingTasks, schedule.scheduledDate);
+    }
+
     return this.repository.create({
       title: input.title.trim(),
       description: normalizeNullableField(input.description),
       taskType: input.taskType ?? 'single',
+      color: assignedColor,
       scheduledDate: schedule.scheduledDate,
       startTime: schedule.startTime,
       endTime: schedule.endTime,
@@ -142,6 +208,7 @@ export class TaskService {
           ? normalizeNullableField(input.description)
           : existing.description,
       taskType: nextType,
+      color: input.color ? input.color.toUpperCase() : existing.color,
       status:
         nextType === 'single'
           ? (input.status ?? existing.status)

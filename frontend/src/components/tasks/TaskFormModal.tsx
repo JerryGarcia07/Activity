@@ -22,10 +22,12 @@ import {
   timeToMinutes,
   toIsoDateString,
 } from '../../utils/calendar';
+import { pickNextTaskColor } from '../../utils/taskColors';
 
 interface TaskFormModalProps {
   isOpen: boolean;
   editingTask: Task | null;
+  existingTasks?: Task[];
   defaultTaskType?: TaskType;
   isSubmitting: boolean;
   onClose: () => void;
@@ -39,6 +41,7 @@ const END_OPTIONS = generateHalfHourTimeOptions(true).slice(1); // 00:30 .. 24:0
 export function TaskFormModal({
   isOpen,
   editingTask,
+  existingTasks = [],
   defaultTaskType = 'single',
   isSubmitting,
   onClose,
@@ -178,10 +181,15 @@ export function TaskFormModal({
 
         await onUpdate(editingTask.id, updatePayload);
       } else {
+        const assignedColor = pickNextTaskColor(
+          existingTasks,
+          hasSchedule ? scheduledDate : null
+        );
         await onCreate({
           title: trimmedTitle,
           description: description.trim() || null,
           taskType,
+          color: assignedColor,
           scheduledDate: hasSchedule ? scheduledDate : null,
           startTime: hasSchedule ? startTime : null,
           endTime: hasSchedule ? endTime : null,

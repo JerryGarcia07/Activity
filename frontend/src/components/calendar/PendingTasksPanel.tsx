@@ -12,7 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { Task, TaskType } from '../../types/task';
-import { getTaskColorScheme } from '../../utils/taskColors';
+import { getSolidTaskColor } from '../../utils/taskColors';
 
 interface DraggablePoolCardProps {
   task: Task;
@@ -40,13 +40,14 @@ function DraggablePoolCard({
     });
 
   const isCompleted = !isReusable && task.status === 'completed';
-  const colors = getTaskColorScheme(task.id, isCompleted);
+  const solid = getSolidTaskColor(task.color, task.id, isCompleted);
 
-  const style = transform
-    ? {
-        transform: CSS.Translate.toString(transform),
-      }
-    : undefined;
+  const style = {
+    backgroundColor: solid.backgroundColor,
+    borderColor: solid.borderColor,
+    color: solid.textColor,
+    ...(transform ? { transform: CSS.Translate.toString(transform) } : {}),
+  };
 
   return (
     <div
@@ -55,21 +56,29 @@ function DraggablePoolCard({
       {...listeners}
       {...attributes}
       data-testid={`pending-task-${task.id}`}
-      className={`group flex items-start gap-2 rounded-xl border p-2.5 shadow-soft transition-all cursor-grab active:cursor-grabbing select-none ${
-        isDragging
-          ? 'opacity-35 border-indigo-300 shadow-none'
-          : isReusable
-            ? 'bg-indigo-50/35 border-indigo-200/75 hover:border-indigo-300 hover:bg-indigo-50/60 hover:shadow-card'
-            : 'bg-white border-slate-200/85 hover:border-slate-300 hover:shadow-card'
+      data-color={solid.backgroundColor}
+      className={`relative overflow-hidden group flex items-start gap-2 rounded-xl border pl-3 pr-2.5 py-2.5 shadow-sm transition-shadow cursor-grab active:cursor-grabbing select-none ${
+        isDragging ? 'opacity-35 shadow-none' : 'hover:shadow-md'
       }`}
     >
-      <div className="mt-0.5 text-slate-300 group-hover:text-slate-400 shrink-0">
+      {/* Barra lateral sólida izquierda integrada al color */}
+      <span
+        aria-hidden="true"
+        style={{ backgroundColor: solid.accentColor }}
+        className="absolute inset-y-0 left-0 w-1"
+      />
+
+      <div className="mt-0.5 text-white shrink-0">
         <GripVertical className="h-4 w-4" />
       </div>
 
       {isReusable ? (
         <span
-          className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-[5px] bg-indigo-100 text-indigo-600"
+          style={{
+            backgroundColor: solid.accentColor,
+            borderColor: solid.borderColor,
+          }}
+          className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-[5px] border text-white"
           title="Tarea reutilizable: permanece disponible al programarla"
         >
           <Repeat2 className="h-3 w-3" />
@@ -79,61 +88,71 @@ function DraggablePoolCard({
           type="button"
           onPointerDown={(e) => e.stopPropagation()}
           onClick={() => onToggleStatus(task)}
-          className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-[5px] border transition-colors ${
-            isCompleted
-              ? 'border-emerald-500 bg-emerald-500 text-white'
-              : 'border-slate-300 bg-white hover:border-indigo-400'
-          }`}
+          style={{
+            backgroundColor: isCompleted ? '#10B981' : '#FFFFFF',
+            borderColor: isCompleted ? '#047857' : solid.borderColor,
+          }}
+          className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-[5px] border transition-transform hover:scale-105"
           aria-label={
             isCompleted ? 'Marcar como pendiente' : 'Marcar como completada'
           }
         >
-          {isCompleted && <Check className="h-3 w-3 stroke-[3]" />}
+          {isCompleted && <Check className="h-3 w-3 text-white stroke-[3]" />}
         </button>
       )}
 
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 text-white">
         <div className="flex items-center gap-1.5 min-w-0">
-          <span className={`h-2 w-2 rounded-full shrink-0 ${colors.dot}`} />
           <p
-            className={`text-xs font-semibold truncate ${
-              isCompleted ? 'line-through text-slate-400' : 'text-slate-800'
+            className={`text-xs font-semibold truncate text-white ${
+              isCompleted ? 'line-through' : ''
             }`}
           >
             {task.title}
           </p>
+          {isCompleted && (
+            <span className="ml-auto rounded bg-emerald-600 px-1.5 py-px text-[9px] font-bold uppercase tracking-wide text-white shrink-0">
+              Hecho
+            </span>
+          )}
           {isReusable && task.schedules.length > 0 && (
-            <span className="ml-auto rounded-full bg-indigo-100/90 px-1.5 py-0.2 text-[10px] font-bold text-indigo-700 shrink-0 tabular-nums">
+            <span
+              style={{ backgroundColor: solid.accentColor }}
+              className="ml-auto rounded-full px-1.5 py-0.5 text-[10px] font-bold text-white shrink-0 tabular-nums"
+            >
               ×{task.schedules.length}
             </span>
           )}
         </div>
         {task.description && (
-          <p className="mt-0.5 text-[11px] text-slate-500/90 line-clamp-1">
+          <p
+            style={{ color: solid.metaTextColor }}
+            className="mt-0.5 text-[11px] line-clamp-1"
+          >
             {task.description}
           </p>
         )}
 
-        {/* Botones visibles cómodos en táctil y al pasar el cursor en escritorio */}
+        {/* Botones sólidos de alto contraste */}
         <div
-          className="mt-1.5 flex items-center gap-1 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity"
+          className="mt-2 flex items-center gap-1"
           onPointerDown={(e) => e.stopPropagation()}
         >
           <button
             type="button"
             onClick={() => onQuickSchedule(task)}
-            className="inline-flex items-center gap-1 rounded-lg bg-white border border-slate-200/90 px-2 py-0.5 text-[10.5px] font-semibold text-indigo-600 hover:bg-indigo-50 hover:border-indigo-200"
+            className="inline-flex items-center gap-1 rounded-lg bg-white border border-slate-200 px-2 py-0.5 text-[10.5px] font-semibold text-slate-800 hover:bg-slate-50 shadow-sm"
             title="Programar manualmente"
             aria-label={`Programar ${task.title}`}
           >
-            <CalendarPlus className="h-3 w-3" />
+            <CalendarPlus className="h-3 w-3 text-indigo-600" />
             Programar
           </button>
 
           <button
             type="button"
             onClick={() => onEditTask(task)}
-            className="rounded-lg p-1 text-slate-400 hover:bg-white hover:text-slate-700"
+            className="rounded-lg bg-white border border-slate-200 p-1 text-slate-600 hover:text-slate-900 hover:bg-slate-50 shadow-sm"
             title={isReusable ? 'Editar tarea original' : 'Editar tarea'}
             aria-label={`Editar ${task.title}`}
           >
@@ -143,7 +162,7 @@ function DraggablePoolCard({
           <button
             type="button"
             onClick={() => onDeleteTask(task)}
-            className="rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+            className="rounded-lg bg-white border border-slate-200 p-1 text-slate-600 hover:text-rose-600 hover:bg-rose-50 shadow-sm"
             title="Eliminar tarea"
             aria-label={`Eliminar ${task.title}`}
           >

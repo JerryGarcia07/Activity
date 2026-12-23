@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { Task, TaskScheduleInstance } from '../../types/task';
 import { formatDurationLabel, formatShortDate } from '../../utils/calendar';
-import { getTaskColorScheme } from '../../utils/taskColors';
+import { getSolidTaskColor } from '../../utils/taskColors';
 
 type FilterTab = 'all' | 'pending' | 'reusable' | 'scheduled' | 'completed';
 
@@ -185,7 +185,11 @@ export function TaskListView({
             <div className="space-y-2.5">
               {filteredSchedules.map((schedule) => {
                 const isCompleted = schedule.status === 'completed';
-                const colors = getTaskColorScheme(schedule.taskId, isCompleted);
+                const solid = getSolidTaskColor(
+                  schedule.color,
+                  schedule.taskId,
+                  isCompleted
+                );
                 const parentTask = tasks.find((t) => t.id === schedule.taskId);
 
                 return (
@@ -214,7 +218,8 @@ export function TaskListView({
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span
-                            className={`h-2.5 w-2.5 rounded-full shrink-0 ${colors.dot}`}
+                            style={{ backgroundColor: solid.dotColor }}
+                            className="h-2.5 w-2.5 rounded-full shrink-0"
                           />
                           <h3
                             className={`text-sm font-semibold break-words ${
@@ -307,7 +312,11 @@ export function TaskListView({
               const isReusable = task.taskType === 'reusable';
               const isSingleCompleted =
                 !isReusable && task.status === 'completed';
-              const colors = getTaskColorScheme(task.id, isSingleCompleted);
+              const solid = getSolidTaskColor(
+                task.color,
+                task.id,
+                isSingleCompleted
+              );
               const visibleSchedules =
                 activeTab === 'completed'
                   ? task.schedules.filter((s) => s.status === 'completed')
@@ -348,7 +357,8 @@ export function TaskListView({
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span
-                            className={`h-2 w-2 rounded-full shrink-0 ${colors.dot}`}
+                            style={{ backgroundColor: solid.dotColor }}
+                            className="h-2.5 w-2.5 rounded-full shrink-0"
                           />
                           <h3
                             className={`text-sm font-semibold break-words ${

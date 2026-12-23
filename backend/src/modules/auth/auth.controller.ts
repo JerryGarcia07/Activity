@@ -1,7 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
 import { AppError } from '../../middlewares/errorHandler';
 import { AuthService } from './auth.service';
-import { loginSchema, registerSchema } from './auth.validation';
+import { googleAuthSchema, loginSchema, registerSchema } from './auth.validation';
 
 export class AuthController {
   constructor(private readonly service = new AuthService()) {}
@@ -28,6 +28,20 @@ export class AuthController {
     try {
       const payload = loginSchema.parse(req.body);
       const result = await this.service.login(payload);
+      res.status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  googleAuth = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const payload = googleAuthSchema.parse(req.body);
+      const result = await this.service.authenticateWithGoogle(payload);
       res.status(200).json(result);
     } catch (error) {
       next(error);

@@ -1,6 +1,7 @@
 import {
   AuthResponse,
   AuthUser,
+  GoogleAuthPayload,
   LoginPayload,
   RegisterPayload,
 } from '../types/auth';
@@ -17,6 +18,14 @@ export const authApi = {
 
   login(payload: LoginPayload): Promise<AuthResponse> {
     return apiRequest<AuthResponse>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+      skipAuth: true,
+    });
+  },
+
+  google(payload: GoogleAuthPayload): Promise<AuthResponse> {
+    return apiRequest<AuthResponse>('/auth/google', {
       method: 'POST',
       body: JSON.stringify(payload),
       skipAuth: true,

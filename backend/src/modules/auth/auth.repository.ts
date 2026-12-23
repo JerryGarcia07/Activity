@@ -1,11 +1,14 @@
 import { pool } from '../../config/database';
-import { PublicUser, UserWithPassword } from './auth.types';
+import { AuthProvider, PublicUser, UserWithPassword } from './auth.types';
 
 interface UserRow {
   id: string;
   name: string;
   email: string;
-  password_hash: string;
+  password_hash: string | null;
+  google_id: string | null;
+  auth_provider: AuthProvider;
+  avatar_url: string | null;
   has_seen_tour: boolean;
   created_at: Date | string;
 }
@@ -14,13 +17,23 @@ function toIsoString(val: Date | string): string {
   return val instanceof Date ? val.toISOString() : val;
 }
 
-function mapPublicUser(row: Omit<UserRow, 'password_hash'>): PublicUser {
+function mapPublicUser(row: Omit<UserRow, 'password_hash' | 'google_id'>): PublicUser {
   return {
     id: row.id,
     name: row.name,
     email: row.email,
+    authProvider: row.auth_provider || 'local',
+    avatarUrl: row.avatar_url ?? null,
     hasSeenTour: Boolean(row.has_seen_tour),
     createdAt: toIsoString(row.created_at),
+  };
+}
+
+function mapUserWithAuth(row: UserRow): UserWithPassword {
+  return {
+    ...mapPublicUser(row),
+    googleId: row.google_id ?? null,
+    passwordHash: row.password_hash ?? null,
   };
 }
 
@@ -28,7 +41,7 @@ export class AuthRepository {
   async findByEmail(email: string): Promise<UserWithPassword | null> {
     const result = await pool.query<UserRow>(
       `
-      SELECT id, name, email, password_hash, has_seen_tour, created_at
+      SELECT id, name, email, password_hash, google_id, auth_provider, avatar_url, has_seen_tour, created_at
       FROM users
       WHERE LOWER(email) = LOWER($1)
       LIMIT 1
@@ -40,17 +53,33 @@ export class AuthRepository {
       return null;
     }
 
-    const row = result.rows[0];
-    return {
-      ...mapPublicUser(row),
-      passwordHash: row.password_hash,
-    };
+    return mapUserWithAuth(result.rows[0]);
+  }
+
+  async findByGoogleId(googleId: string): Promise<UserWithPassword | null> {
+    const result = await pool.query<UserRow>(
+      `
+      SELECT id, name, email, password_hash, google_id, auth_provider, avatar_url, has_seen_tour, created_at
+      FROM users
+      WHERE google_id = $1
+      LIMIT 1
+      `,
+      [googleId]
+    );
+
+    if (result.rowCount === 0) {
+      return null;
+    }
+
+    return mapUserWithAuth(result.rows[0]);
   }
 
   async findById(id: string): Promise<PublicUser | null> {
-    const result = await pool.query<Omit<UserRow, 'password_hash'>>(
+    const result = await pool.query<
+      Omit<UserRow, 'password_hash' | 'google_id'>
+    >(
       `
-      SELECT id, name, email, has_seen_tour, created_at
+      SELECT id, name, email, auth_provider, avatar_url, has_seen_tour, created_at
       FROM users
       WHERE id = $1
       LIMIT 1
@@ -70,11 +99,13 @@ export class AuthRepository {
     email: string;
     passwordHash: string;
   }): Promise<PublicUser> {
-    const result = await pool.query<Omit<UserRow, 'password_hash'>>(
+    const result = await pool.query<
+      Omit<UserRow, 'password_hash' | 'google_id'>
+    >(
       `
-      INSERT INTO users (name, email, password_hash, has_seen_tour)
-      VALUES ($1, $2, $3, FALSE)
-      RETURNING id, name, email, has_seen_tour, created_at
+      INSERT INTO users (name, email, password_hash, auth_provider, has_seen_tour)
+      VALUES ($1, $2, $3, 'local', FALSE)
+      RETURNING id, name, email, auth_provider, avatar_url, has_seen_tour, created_at
       `,
       [input.name, input.email, input.passwordHash]
     );
@@ -82,13 +113,78 @@ export class AuthRepository {
     return mapPublicUser(result.rows[0]);
   }
 
+  async createGoogleUser(input: {
+    name: string;
+    email: string;
+    googleId: string;
+    avatarUrl: string | null;
+  }): Promise<PublicUser> {
+    const result = await pool.query<
+      Omit<UserRow, 'password_hash' | 'google_id'>
+    >(
+      `
+      INSERT INTO users (name, email, password_hash, google_id, auth_provider, avatar_url, has_seen_tour)
+      VALUES ($1, $2, NULL, $3, 'google', $4, FALSE)
+      RETURNING id, name, email, auth_provider, avatar_url, has_seen_tour, created_at
+      `,
+      [input.name, input.email, input.googleId, input.avatarUrl]
+    );
+
+    return mapPublicUser(result.rows[0]);
+  }
+
+  async linkGoogleAccount(
+    userId: string,
+    input: {
+      googleId: string;
+      avatarUrl: string | null;
+    }
+  ): Promise<PublicUser> {
+    const result = await pool.query<
+      Omit<UserRow, 'password_hash' | 'google_id'>
+    >(
+      `
+      UPDATE users
+      SET
+        google_id = COALESCE(google_id, $1),
+        avatar_url = COALESCE($2, avatar_url)
+      WHERE id = $3
+      RETURNING id, name, email, auth_provider, avatar_url, has_seen_tour, created_at
+      `,
+      [input.googleId, input.avatarUrl, userId]
+    );
+
+    return mapPublicUser(result.rows[0]);
+  }
+
+  async updateAvatarUrl(
+    userId: string,
+    avatarUrl: string | null
+  ): Promise<PublicUser> {
+    const result = await pool.query<
+      Omit<UserRow, 'password_hash' | 'google_id'>
+    >(
+      `
+      UPDATE users
+      SET avatar_url = $1
+      WHERE id = $2
+      RETURNING id, name, email, auth_provider, avatar_url, has_seen_tour, created_at
+      `,
+      [avatarUrl, userId]
+    );
+
+    return mapPublicUser(result.rows[0]);
+  }
+
   async markTourCompleted(userId: string): Promise<PublicUser | null> {
-    const result = await pool.query<Omit<UserRow, 'password_hash'>>(
+    const result = await pool.query<
+      Omit<UserRow, 'password_hash' | 'google_id'>
+    >(
       `
       UPDATE users
       SET has_seen_tour = TRUE
       WHERE id = $1
-      RETURNING id, name, email, has_seen_tour, created_at
+      RETURNING id, name, email, auth_provider, avatar_url, has_seen_tour, created_at
       `,
       [userId]
     );

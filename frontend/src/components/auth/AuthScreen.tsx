@@ -1,4 +1,5 @@
 import { FormEvent, useState } from 'react';
+import { CredentialResponse, GoogleLogin } from '@react-oauth/google';
 import {
   AlertCircle,
   CalendarDays,
@@ -14,9 +15,12 @@ import { useAuth } from '../../context/AuthContext';
 type AuthMode = 'login' | 'register';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const GOOGLE_CLIENT_ID = (
+  (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined) || ''
+).trim();
 
 export function AuthScreen() {
-  const { login, register, isAuthenticating } = useAuth();
+  const { login, register, loginWithGoogle, isAuthenticating } = useAuth();
   const [mode, setMode] = useState<AuthMode>('login');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -66,6 +70,24 @@ export function AuthScreen() {
         err instanceof Error
           ? err.message
           : 'No se pudo completar la autenticación.'
+      );
+    }
+  };
+
+  const handleGoogleSuccess = async (response: CredentialResponse) => {
+    setError(null);
+    if (!response.credential) {
+      setError('No se recibió el token de autenticación de Google.');
+      return;
+    }
+
+    try {
+      await loginWithGoogle(response.credential);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'No se pudo iniciar sesión con Google.'
       );
     }
   };
@@ -233,6 +255,75 @@ export function AuthScreen() {
                   : 'Crear cuenta'}
             </button>
           </form>
+
+          {/* Separador y botón oficial de Google */}
+          <div className="my-5 flex items-center gap-3" aria-hidden="true">
+            <span className="h-px flex-1 bg-slate-200/90" />
+            <span className="text-[11px] font-medium text-slate-400">
+              o continúa con
+            </span>
+            <span className="h-px flex-1 bg-slate-200/90" />
+          </div>
+
+          <div
+            data-testid="google-auth-container"
+            className="flex flex-col items-center justify-center"
+          >
+            {GOOGLE_CLIENT_ID ? (
+              <div className="w-full flex justify-center">
+                <GoogleLogin
+                  onSuccess={(res) => void handleGoogleSuccess(res)}
+                  onError={() =>
+                    setError(
+                      'No se pudo completar el inicio de sesión con Google.'
+                    )
+                  }
+                  text={mode === 'login' ? 'signin_with' : 'signup_with'}
+                  shape="pill"
+                  theme="outline"
+                  size="large"
+                  width="320"
+                />
+              </div>
+            ) : (
+              <div className="w-full space-y-1.5 text-center">
+                <button
+                  type="button"
+                  disabled
+                  title="Configura VITE_GOOGLE_CLIENT_ID en frontend/.env para habilitar Google"
+                  className="w-full inline-flex items-center justify-center gap-2.5 rounded-full border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-semibold text-slate-500 cursor-not-allowed"
+                >
+                  <svg
+                    className="h-4 w-4 shrink-0"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+                    <path
+                      fill="#4285F4"
+                      d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
+                    />
+                    <path
+                      fill="#34A853"
+                      d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"
+                    />
+                    <path
+                      fill="#FBBC05"
+                      d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 000 10.76l3.98-3.09z"
+                    />
+                    <path
+                      fill="#EA4335"
+                      d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
+                    />
+                  </svg>
+                  Continuar con Google
+                </button>
+                <p className="text-[10.5px] text-slate-400">
+                  Configura <code className="font-mono">VITE_GOOGLE_CLIENT_ID</code>{' '}
+                  en <code className="font-mono">frontend/.env</code> para activar.
+                </p>
+              </div>
+            )}
+          </div>
 
           <p className="mt-5 text-center text-xs text-slate-500">
             {mode === 'login' ? (

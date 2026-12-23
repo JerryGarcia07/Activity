@@ -13,6 +13,7 @@ export const env = {
       ? 'planifica_test_jwt_secret_key_only_for_automated_tests'
       : ''),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
+  googleClientId: (process.env.GOOGLE_CLIENT_ID || '').trim(),
   db: {
     host: process.env.DB_HOST || 'localhost',
     port: Number(process.env.DB_PORT || 5432),

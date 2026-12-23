@@ -1,13 +1,18 @@
+export type AuthProvider = 'local' | 'google';
+
 export interface PublicUser {
   id: string;
   name: string;
   email: string;
+  authProvider: AuthProvider;
+  avatarUrl: string | null;
   hasSeenTour: boolean;
   createdAt: string;
 }
 
 export interface UserWithPassword extends PublicUser {
-  passwordHash: string;
+  googleId: string | null;
+  passwordHash: string | null;
 }
 
 export interface RegisterInput {
@@ -19,6 +24,10 @@ export interface RegisterInput {
 export interface LoginInput {
   email: string;
   password: string;
+}
+
+export interface GoogleAuthInput {
+  credential: string;
 }
 
 export interface AuthResult {

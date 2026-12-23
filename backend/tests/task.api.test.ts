@@ -1,5 +1,6 @@
+import { OAuth2Client } from 'google-auth-library';
 import request from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app';
 import { pool } from '../src/config/database';
 import { runMigrations } from '../src/database/migrate';
@@ -260,5 +261,128 @@ describe('Autenticación JWT y API REST de tareas aislada por usuario', () => {
       fetched.body.schedules.find((s: { id: string }) => s.id === tue.body.id)
         .status
     ).toBe('pending');
+  });
+
+  it('autentica usuarios nuevos con Google, vincula cuentas locales por email y rechaza tokens inválidos', async () => {
+    process.env.GOOGLE_CLIENT_ID = 'test-google-client-id.apps.googleusercontent.com';
+
+    const verifySpy = vi
+      .spyOn(OAuth2Client.prototype, 'verifyIdToken')
+      .mockImplementation(async (options) => {
+        const token = (options as { idToken: string }).idToken;
+        if (token === 'valid-new-google-token') {
+          return {
+            getPayload: () => ({
+              sub: 'google-sub-1001',
+              email: 'nuevo.google@example.com',
+              email_verified: true,
+              name: 'Sofía Google',
+              picture: 'https://lh3.googleusercontent.com/avatar-sofia.png',
+            }),
+          } as never;
+        }
+        if (token === 'valid-link-google-token') {
+          return {
+            getPayload: () => ({
+              sub: 'google-sub-2002',
+              email: 'local.existente@example.com',
+              email_verified: true,
+              name: 'Marco Local',
+              picture: 'https://lh3.googleusercontent.com/avatar-marco.png',
+            }),
+          } as never;
+        }
+        if (token === 'unverified-email-token') {
+          return {
+            getPayload: () => ({
+              sub: 'google-sub-9999',
+              email: 'sin.verificar@example.com',
+              email_verified: false,
+              name: 'No Verificado',
+            }),
+          } as never;
+        }
+        throw new Error('Invalid token');
+      });
+
+    try {
+      // 1. Nuevo usuario con Google -> se crea con password_hash NULL, authProvider='google', hasSeenTour=false
+      const googleReg = await request(app)
+        .post('/api/auth/google')
+        .send({ credential: 'valid-new-google-token' });
+      expect(googleReg.status).toBe(200);
+      expect(googleReg.body.token).toBeTruthy();
+      expect(googleReg.body.user.email).toBe('nuevo.google@example.com');
+      expect(googleReg.body.user.authProvider).toBe('google');
+      expect(googleReg.body.user.avatarUrl).toBe(
+        'https://lh3.googleusercontent.com/avatar-sofia.png'
+      );
+      expect(googleReg.body.user.hasSeenTour).toBe(false);
+
+      const dbGoogle = await pool.query(
+        'SELECT password_hash, google_id, auth_provider FROM users WHERE id = $1',
+        [googleReg.body.user.id]
+      );
+      expect(dbGoogle.rows[0]).toEqual({
+        password_hash: null,
+        google_id: 'google-sub-1001',
+        auth_provider: 'google',
+      });
+
+      // 2. Cuenta solo-Google rechaza login por contraseña con mensaje claro
+      const passOnGoogle = await request(app).post('/api/auth/login').send({
+        email: 'nuevo.google@example.com',
+        password: 'cualquierPassword',
+      });
+      expect(passOnGoogle.status).toBe(401);
+      expect(passOnGoogle.body.error).toMatch(/Google/i);
+
+      // 3. Re-login con mismo google_id devuelve el mismo usuario
+      const googleRelogin = await request(app)
+        .post('/api/auth/google')
+        .send({ credential: 'valid-new-google-token' });
+      expect(googleRelogin.status).toBe(200);
+      expect(googleRelogin.body.user.id).toBe(googleReg.body.user.id);
+
+      // 4. Cuenta local existente con tarea privada -> se vincula por email sin perder tareas ni contraseña
+      const localUser = await registerUser(
+        'Marco Local',
+        'local.existente@example.com',
+        'miPassword123'
+      );
+      await request(app)
+        .post('/api/tasks')
+        .set('Authorization', `Bearer ${localUser.token}`)
+        .send({ title: 'Tarea previa de Marco' });
+
+      const linkedRes = await request(app)
+        .post('/api/auth/google')
+        .send({ credential: 'valid-link-google-token' });
+      expect(linkedRes.status).toBe(200);
+      expect(linkedRes.body.user.id).toBe(localUser.user.id);
+      expect(linkedRes.body.user.avatarUrl).toBe(
+        'https://lh3.googleusercontent.com/avatar-marco.png'
+      );
+
+      const tasksAfterLink = await request(app)
+        .get('/api/tasks')
+        .set('Authorization', `Bearer ${linkedRes.body.token}`);
+      expect(tasksAfterLink.body).toHaveLength(1);
+      expect(tasksAfterLink.body[0].title).toBe('Tarea previa de Marco');
+
+      // 5. Email no verificado y token inválido -> 401
+      const unverified = await request(app)
+        .post('/api/auth/google')
+        .send({ credential: 'unverified-email-token' });
+      expect(unverified.status).toBe(401);
+
+      const invalid = await request(app)
+        .post('/api/auth/google')
+        .send({ credential: 'broken-token' });
+      expect(invalid.status).toBe(401);
+    } finally {
+      verifySpy.mockRestore();
+      delete process.env.GOOGLE_CLIENT_ID;
+    }
   });
 });

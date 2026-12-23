@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   CalendarDays,
   CheckCircle2,
@@ -34,6 +35,7 @@ export function Sidebar({
   isMobileOpen,
   onCloseMobile,
 }: SidebarProps) {
+  const [avatarFailed, setAvatarFailed] = useState(false);
   const singlePendingCount = tasks.filter(
     (t) =>
       t.taskType === 'single' &&
@@ -183,9 +185,20 @@ export function Sidebar({
         {/* Usuario conectado y botón discreto de cerrar sesión */}
         <div className="rounded-2xl border border-slate-200/80 bg-white p-3 space-y-2.5">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700 uppercase">
-              {user.name.trim().charAt(0) || 'U'}
-            </div>
+            {user.avatarUrl && !avatarFailed ? (
+              <img
+                src={user.avatarUrl}
+                alt={user.name}
+                referrerPolicy="no-referrer"
+                onError={() => setAvatarFailed(true)}
+                data-testid="sidebar-user-avatar"
+                className="h-8 w-8 shrink-0 rounded-full object-cover ring-2 ring-indigo-100"
+              />
+            ) : (
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700 uppercase">
+                {user.name.trim().charAt(0) || 'U'}
+              </div>
+            )}
             <div className="min-w-0 flex-1">
               <p
                 data-testid="sidebar-user-name"

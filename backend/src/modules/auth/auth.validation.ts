@@ -28,3 +28,10 @@ export const loginSchema = z.object({
     .string({ required_error: 'La contraseña es obligatoria.' })
     .min(1, 'Ingresa tu contraseña.'),
 });
+
+export const googleAuthSchema = z.object({
+  credential: z
+    .string({ required_error: 'Falta el token de verificación de Google.' })
+    .trim()
+    .min(1, 'El token de verificación de Google es inválido.'),
+});

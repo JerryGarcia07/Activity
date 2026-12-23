@@ -24,6 +24,7 @@ interface AuthContextValue {
   clearJustAuthenticated: () => void;
   login: (payload: LoginPayload) => Promise<void>;
   register: (payload: RegisterPayload) => Promise<void>;
+  loginWithGoogle: (credential: string) => Promise<void>;
   completeTour: () => Promise<void>;
   logout: () => void;
 }
@@ -123,6 +124,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     []
   );
 
+  const loginWithGoogle = useCallback(
+    async (credential: string): Promise<void> => {
+      setIsAuthenticating(true);
+      try {
+        const res = await authApi.google({ credential });
+        setStoredAuthToken(res.token);
+        setJustAuthenticated(true);
+        setToken(res.token);
+        setUser(res.user);
+      } finally {
+        setIsAuthenticating(false);
+      }
+    },
+    []
+  );
+
   const completeTour = useCallback(async (): Promise<void> => {
     setUser((prev) => (prev ? { ...prev, hasSeenTour: true } : prev));
     try {
@@ -143,6 +160,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       clearJustAuthenticated,
       login,
       register,
+      loginWithGoogle,
       completeTour,
       logout,
     }),
@@ -155,6 +173,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       clearJustAuthenticated,
       login,
       register,
+      loginWithGoogle,
       completeTour,
       logout,
     ]

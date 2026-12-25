@@ -6,6 +6,7 @@ import { requireAuth } from './middlewares/authMiddleware';
 import { errorHandler } from './middlewares/errorHandler';
 import { authRouter } from './modules/auth/auth.routes';
 import { taskRouter } from './modules/tasks/task.routes';
+import { usersRouter } from './modules/users/users.routes';
 
 export function createApp() {
   const app = express();
@@ -34,7 +35,7 @@ export function createApp() {
     })
   );
 
-  app.use(express.json());
+  app.use(express.json({ limit: '4mb' }));
 
   app.get('/api/health', async (_req, res) => {
     try {
@@ -56,6 +57,9 @@ export function createApp() {
 
   // Todas las rutas de tareas están protegidas y aisladas por usuario autenticado
   app.use('/api/tasks', requireAuth, taskRouter);
+
+  // Rutas de configuración del usuario autenticado
+  app.use('/api/users', requireAuth, usersRouter);
 
   app.use(errorHandler);
 

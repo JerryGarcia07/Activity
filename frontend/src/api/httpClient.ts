@@ -3,6 +3,7 @@ const PRIMARY_API_BASE = CONFIGURED_API_URL || '/api';
 const DIRECT_FALLBACK_API_BASE = 'http://localhost:3001/api';
 
 export const AUTH_TOKEN_STORAGE_KEY = 'planifica_auth_token';
+export const AUTH_USER_STORAGE_KEY = 'planifica_auth_user';
 
 type UnauthorizedHandler = () => void;
 let unauthorizedHandler: UnauthorizedHandler | null = null;

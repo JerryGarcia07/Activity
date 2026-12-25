@@ -9,11 +9,24 @@ import {
 } from 'react';
 import { authApi } from '../api/authApi';
 import {
+  AUTH_USER_STORAGE_KEY,
   getStoredAuthToken,
   setStoredAuthToken,
   setUnauthorizedHandler,
 } from '../api/httpClient';
 import { AuthUser, LoginPayload, RegisterPayload } from '../types/auth';
+
+function saveStoredUser(user: AuthUser | null): void {
+  try {
+    if (user) {
+      window.localStorage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify(user));
+    } else {
+      window.localStorage.removeItem(AUTH_USER_STORAGE_KEY);
+    }
+  } catch {
+    // Ignorar errores de almacenamiento restringido
+  }
+}
 
 interface AuthContextValue {
   user: AuthUser | null;
@@ -25,6 +38,7 @@ interface AuthContextValue {
   login: (payload: LoginPayload) => Promise<void>;
   register: (payload: RegisterPayload) => Promise<void>;
   loginWithGoogle: (credential: string) => Promise<void>;
+  updateUser: (nextUser: AuthUser) => void;
   completeTour: () => Promise<void>;
   logout: () => void;
 }
@@ -46,9 +60,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(() => {
     setStoredAuthToken(null);
+    saveStoredUser(null);
     setToken(null);
     setUser(null);
     setJustAuthenticated(false);
+  }, []);
+
+  const updateUser = useCallback((nextUser: AuthUser) => {
+    saveStoredUser(nextUser);
+    setUser(nextUser);
   }, []);
 
   useEffect(() => {
@@ -73,6 +93,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .me()
       .then((res) => {
         if (!cancelled) {
+          saveStoredUser(res.user);
           setUser(res.user);
           setToken(savedToken);
         }
@@ -80,6 +101,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .catch(() => {
         if (!cancelled) {
           setStoredAuthToken(null);
+          saveStoredUser(null);
           setToken(null);
           setUser(null);
         }
@@ -100,6 +122,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const res = await authApi.login(payload);
       setStoredAuthToken(res.token);
+      saveStoredUser(res.user);
       setJustAuthenticated(true);
       setToken(res.token);
       setUser(res.user);
@@ -114,6 +137,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const res = await authApi.register(payload);
         setStoredAuthToken(res.token);
+        saveStoredUser(res.user);
         setJustAuthenticated(true);
         setToken(res.token);
         setUser(res.user);
@@ -130,6 +154,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const res = await authApi.google({ credential });
         setStoredAuthToken(res.token);
+        saveStoredUser(res.user);
         setJustAuthenticated(true);
         setToken(res.token);
         setUser(res.user);
@@ -141,9 +166,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const completeTour = useCallback(async (): Promise<void> => {
-    setUser((prev) => (prev ? { ...prev, hasSeenTour: true } : prev));
+    setUser((prev) => {
+      if (!prev) return prev;
+      const next = { ...prev, hasSeenTour: true };
+      saveStoredUser(next);
+      return next;
+    });
     try {
       const res = await authApi.markTourCompleted();
+      saveStoredUser(res.user);
       setUser(res.user);
     } catch {
       // Ya se actualizó en memoria; si falla red puntual no bloquear la UI
@@ -161,6 +192,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login,
       register,
       loginWithGoogle,
+      updateUser,
       completeTour,
       logout,
     }),
@@ -174,6 +206,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login,
       register,
       loginWithGoogle,
+      updateUser,
       completeTour,
       logout,
     ]

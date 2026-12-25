@@ -3,6 +3,7 @@ import { AlertCircle, Loader2, RefreshCw } from 'lucide-react';
 import { AuthScreen } from './components/auth/AuthScreen';
 import { AuthTransitionScreen } from './components/auth/AuthTransitionScreen';
 import { LandingPage } from './components/landing/LandingPage';
+import { SettingsView } from './components/settings/SettingsView';
 import { OnboardingTour } from './components/tour/OnboardingTour';
 import { WeeklyPlanner } from './components/calendar/WeeklyPlanner';
 import { Header } from './components/layout/Header';
@@ -32,11 +33,12 @@ import {
   toIsoDateString,
 } from './utils/calendar';
 
-type AppRoute = '/' | '/login' | '/register' | '/app';
+type AppRoute = '/' | '/login' | '/register' | '/app' | '/settings';
 
 function normalizeRoute(pathname: string): AppRoute {
   if (pathname === '/login') return '/login';
   if (pathname === '/register') return '/register';
+  if (pathname === '/settings') return '/settings';
   if (pathname === '/app') return '/app';
   return '/';
 }
@@ -47,6 +49,7 @@ export function App() {
     isLoadingSession,
     justAuthenticated,
     clearJustAuthenticated,
+    updateUser,
     completeTour,
     logout,
   } = useAuth();
@@ -80,9 +83,9 @@ export function App() {
   useEffect(() => {
     if (isLoadingSession) return;
 
-    if (user && route !== '/app') {
+    if (user && route !== '/app' && route !== '/settings') {
       navigate('/app', true);
-    } else if (!user && route === '/app') {
+    } else if (!user && (route === '/app' || route === '/settings')) {
       navigate('/login', true);
     } else if (!user && window.location.pathname !== route) {
       window.history.replaceState({}, '', route);
@@ -127,8 +130,11 @@ export function App() {
   return (
     <AuthenticatedPlannerApp
       user={user}
+      route={route}
+      onNavigate={navigate}
       justAuthenticated={justAuthenticated}
       onEntryComplete={clearJustAuthenticated}
+      onUserUpdated={updateUser}
       onCompleteTour={completeTour}
       onLogout={handleLogout}
     />
@@ -137,14 +143,20 @@ export function App() {
 
 function AuthenticatedPlannerApp({
   user,
+  route,
+  onNavigate,
   justAuthenticated,
   onEntryComplete,
+  onUserUpdated,
   onCompleteTour,
   onLogout,
 }: {
   user: AuthUser;
+  route: AppRoute;
+  onNavigate: (nextPath: AppRoute, replace?: boolean) => void;
   justAuthenticated: boolean;
   onEntryComplete: () => void;
+  onUserUpdated: (user: AuthUser) => void;
   onCompleteTour: () => Promise<void>;
   onLogout: () => void;
 }) {
@@ -168,7 +180,30 @@ function AuthenticatedPlannerApp({
     deleteTask,
   } = useTasks(user.id);
 
-  const [activeSection, setActiveSection] = useState<ActiveSection>('planner');
+  const [activeSection, setActiveSection] = useState<ActiveSection>(() =>
+    route === '/settings' ? 'settings' : 'planner'
+  );
+
+  // Mantener activeSection sincronizado con navegación del navegador (/app <-> /settings)
+  useEffect(() => {
+    if (route === '/settings') {
+      setActiveSection('settings');
+    } else if (route === '/app' && activeSection === 'settings') {
+      setActiveSection('planner');
+    }
+  }, [route, activeSection]);
+
+  const handleSelectSection = useCallback(
+    (section: ActiveSection) => {
+      setActiveSection(section);
+      if (section === 'settings') {
+        onNavigate('/settings');
+      } else if (route !== '/app') {
+        onNavigate('/app');
+      }
+    },
+    [onNavigate, route]
+  );
   const [currentWeekMonday, setCurrentWeekMonday] = useState<Date>(() =>
     getMondayOfWeek(new Date())
   );
@@ -235,6 +270,7 @@ function AuthenticatedPlannerApp({
       showEntryOverlay ||
       isLoading ||
       isLoggingOut ||
+      activeSection === 'settings' ||
       Boolean(loadError)
     ) {
       return;
@@ -249,10 +285,20 @@ function AuthenticatedPlannerApp({
     return () => {
       window.clearTimeout(tourTimer);
     };
-  }, [user.hasSeenTour, showEntryOverlay, isLoading, isLoggingOut, loadError]);
+  }, [
+    user.hasSeenTour,
+    showEntryOverlay,
+    isLoading,
+    isLoggingOut,
+    activeSection,
+    loadError,
+  ]);
 
   const handleStartTourManually = () => {
     setActiveSection('planner');
+    if (route !== '/app') {
+      onNavigate('/app');
+    }
     setCurrentWeekMonday(getMondayOfWeek(new Date()));
     setIsTourOpen(true);
   };
@@ -364,7 +410,7 @@ function AuthenticatedPlannerApp({
       >
         <Sidebar
           activeSection={activeSection}
-          onSelectSection={setActiveSection}
+          onSelectSection={handleSelectSection}
           tasks={tasks}
           allSchedules={allSchedules}
           user={user}
@@ -390,7 +436,15 @@ function AuthenticatedPlannerApp({
         />
 
         <main className="flex flex-1 flex-col min-h-0 overflow-hidden">
-          {isLoading ? (
+          {activeSection === 'settings' ? (
+            <SettingsView
+              user={user}
+              onUserUpdated={onUserUpdated}
+              onStartTour={handleStartTourManually}
+              onAccountDeleted={onLogout}
+              onNotify={pushToast}
+            />
+          ) : isLoading ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-2.5 text-slate-500">
               <Loader2 className="h-6 w-6 animate-spin text-indigo-500" />
               <p className="text-xs font-medium">Cargando tu agenda...</p>

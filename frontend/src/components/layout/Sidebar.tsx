@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   CalendarDays,
   CheckCircle2,
@@ -7,6 +7,7 @@ import {
   ListTodo,
   LogOut,
   Repeat2,
+  Settings,
   X,
 } from 'lucide-react';
 import { AuthUser } from '../../types/auth';
@@ -36,6 +37,17 @@ export function Sidebar({
   onCloseMobile,
 }: SidebarProps) {
   const [avatarFailed, setAvatarFailed] = useState(false);
+
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [user.avatarUrl]);
+
+  const userInitials = (() => {
+    const parts = user.name.trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return 'U';
+    if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
+    return `${parts[0].charAt(0)}${parts[1].charAt(0)}`.toUpperCase();
+  })();
   const singlePendingCount = tasks.filter(
     (t) =>
       t.taskType === 'single' &&
@@ -195,8 +207,11 @@ export function Sidebar({
                 className="h-8 w-8 shrink-0 rounded-full object-cover ring-2 ring-indigo-100"
               />
             ) : (
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700 uppercase">
-                {user.name.trim().charAt(0) || 'U'}
+              <div
+                data-testid="sidebar-user-initials"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-[11px] font-bold text-white uppercase"
+              >
+                {userInitials}
               </div>
             )}
             <div className="min-w-0 flex-1">
@@ -216,31 +231,47 @@ export function Sidebar({
             </div>
           </div>
 
-          <button
-            type="button"
-            data-testid="replay-tour-button"
-            onClick={() => {
-              onCloseMobile();
-              onStartTour();
-            }}
-            className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-indigo-100 bg-indigo-50/70 px-3 py-1.5 text-[11.5px] font-semibold text-indigo-700 hover:bg-indigo-100 hover:border-indigo-200 transition-colors"
-          >
-            <HelpCircle className="h-3.5 w-3.5" />
-            Ver tutorial
-          </button>
+          <div className="space-y-1.5">
+            <button
+              type="button"
+              data-testid="sidebar-settings-button"
+              onClick={() => handleSelect('settings')}
+              className={`w-full inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-1.5 text-[11.5px] font-semibold transition-colors ${
+                activeSection === 'settings'
+                  ? 'border-indigo-600 bg-indigo-600 text-white shadow-sm shadow-indigo-500/20'
+                  : 'border-slate-200/90 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300'
+              }`}
+            >
+              <Settings className="h-3.5 w-3.5" />
+              Configuración
+            </button>
 
-          <button
-            type="button"
-            data-testid="logout-button"
-            onClick={() => {
-              onCloseMobile();
-              onLogout();
-            }}
-            className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200/90 bg-slate-50/70 px-3 py-1.5 text-[11.5px] font-semibold text-slate-600 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-600 transition-colors"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            Cerrar sesión
-          </button>
+            <button
+              type="button"
+              data-testid="replay-tour-button"
+              onClick={() => {
+                onCloseMobile();
+                onStartTour();
+              }}
+              className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-indigo-100 bg-indigo-50/70 px-3 py-1.5 text-[11.5px] font-semibold text-indigo-700 hover:bg-indigo-100 hover:border-indigo-200 transition-colors"
+            >
+              <HelpCircle className="h-3.5 w-3.5" />
+              Ver tutorial
+            </button>
+
+            <button
+              type="button"
+              data-testid="logout-button"
+              onClick={() => {
+                onCloseMobile();
+                onLogout();
+              }}
+              className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200/90 bg-slate-50/70 px-3 py-1.5 text-[11.5px] font-semibold text-slate-600 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-600 transition-colors"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              Cerrar sesión
+            </button>
+          </div>
         </div>
       </div>
     </div>

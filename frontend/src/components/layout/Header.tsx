@@ -53,9 +53,11 @@ export function Header({
               <h1 className="text-[15px] sm:text-lg font-bold text-slate-900 tracking-tight truncate">
                 {activeSection === 'planner'
                   ? 'Planificador semanal'
-                  : 'Lista de tareas'}
+                  : activeSection === 'tasks'
+                    ? 'Lista de tareas'
+                    : 'Configuración'}
               </h1>
-              {isSyncing && (
+              {isSyncing && activeSection !== 'settings' && (
                 <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-indigo-50 border border-indigo-100 px-2 py-0.5 text-[11px] font-medium text-indigo-600">
                   <Loader2 className="h-3 w-3 animate-spin" />
                   Guardando
@@ -65,6 +67,11 @@ export function Header({
             {activeSection === 'planner' && (
               <p className="text-[11px] sm:text-xs text-slate-500 font-medium truncate">
                 {weekRangeLabel}
+              </p>
+            )}
+            {activeSection === 'settings' && (
+              <p className="text-[11px] sm:text-xs text-slate-500 font-medium truncate">
+                Administra tu perfil, seguridad y preferencias
               </p>
             )}
           </div>
@@ -140,16 +147,18 @@ export function Header({
             </>
           )}
 
-          <button
-            type="button"
-            data-tour="new-task-btn"
-            onClick={onOpenNewTask}
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-indigo-600 px-3 sm:px-3.5 text-xs sm:text-[13px] font-semibold text-white shadow-sm shadow-indigo-500/25 hover:bg-indigo-700 active:scale-[0.98] transition-all"
-          >
-            <Plus className="h-4 w-4" />
-            <span className="hidden sm:inline">Nueva tarea</span>
-            <span className="sm:hidden">Nueva</span>
-          </button>
+          {activeSection !== 'settings' && (
+            <button
+              type="button"
+              data-tour="new-task-btn"
+              onClick={onOpenNewTask}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-indigo-600 px-3 sm:px-3.5 text-xs sm:text-[13px] font-semibold text-white shadow-sm shadow-indigo-500/25 hover:bg-indigo-700 active:scale-[0.98] transition-all"
+            >
+              <Plus className="h-4 w-4" />
+              <span className="hidden sm:inline">Nueva tarea</span>
+              <span className="sm:hidden">Nueva</span>
+            </button>
+          )}
         </div>
       </div>
 

@@ -70,4 +70,4 @@ export interface UpdateScheduleInstancePayload {
   status?: TaskStatus;
 }
 
-export type ActiveSection = 'planner' | 'tasks';
+export type ActiveSection = 'planner' | 'tasks' | 'settings';

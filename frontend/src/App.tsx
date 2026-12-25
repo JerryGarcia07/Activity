@@ -84,13 +84,14 @@ export function App() {
     if (isLoadingSession) return;
 
     if (user && route !== '/app' && route !== '/settings') {
-      navigate('/app', true);
+      // Usar pushState tras autenticar para que el gestor de contraseñas de Chrome detecte la navegación al dashboard
+      navigate('/app', !justAuthenticated);
     } else if (!user && (route === '/app' || route === '/settings')) {
       navigate('/login', true);
     } else if (!user && window.location.pathname !== route) {
       window.history.replaceState({}, '', route);
     }
-  }, [user, isLoadingSession, route, navigate]);
+  }, [user, isLoadingSession, route, justAuthenticated, navigate]);
 
   const handleLogout = useCallback(() => {
     logout();

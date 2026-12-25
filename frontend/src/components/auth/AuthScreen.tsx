@@ -55,7 +55,9 @@ export function AuthScreen({
   const { login, register, loginWithGoogle, isAuthenticating } = useAuth();
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [name, setName] = useState('');
-  const [email, setEmail] = useState<string>(() => getSavedEmail());
+  const [email, setEmail] = useState<string>(() =>
+    initialMode === 'login' ? getSavedEmail() : ''
+  );
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
@@ -63,11 +65,13 @@ export function AuthScreen({
 
   useEffect(() => {
     setMode(initialMode);
+    setShowPassword(false);
     setError(null);
   }, [initialMode]);
 
   const switchMode = (nextMode: AuthMode) => {
     setMode(nextMode);
+    setShowPassword(false);
     setError(null);
     onModeChange?.(nextMode);
   };
@@ -93,6 +97,9 @@ export function AuthScreen({
       setError('La contraseña debe tener al menos 6 caracteres.');
       return;
     }
+
+    // Asegurar que la contraseña esté en modo oculto al enviar para que el gestor del navegador la reconozca
+    setShowPassword(false);
 
     try {
       if (mode === 'login') {
@@ -126,6 +133,9 @@ export function AuthScreen({
       setError('No se recibió el token de autenticación de Google.');
       return;
     }
+
+    // Asegurar que la contraseña esté en modo oculto al enviar para que el gestor del navegador la reconozca
+    setShowPassword(false);
 
     try {
       await loginWithGoogle(response.credential, rememberMe);
@@ -238,6 +248,10 @@ export function AuthScreen({
           </div>
 
           <form
+            key={mode}
+            id={mode === 'login' ? 'login-form' : 'register-form'}
+            method="post"
+            action={mode === 'login' ? '/login' : '/register'}
             onSubmit={handleSubmit}
             autoComplete="on"
             noValidate
@@ -280,7 +294,7 @@ export function AuthScreen({
 
             <div>
               <label
-                htmlFor="auth-email"
+                htmlFor="email"
                 className="block text-xs font-bold text-espresso mb-1.5"
               >
                 Correo electrónico
@@ -288,10 +302,10 @@ export function AuthScreen({
               <div className="relative">
                 <Mail className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
                 <input
-                  id="auth-email"
+                  id="email"
                   name="email"
                   type="email"
-                  autoComplete="email"
+                  autoComplete="username"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="tucorreo@ejemplo.com"
@@ -302,7 +316,7 @@ export function AuthScreen({
 
             <div>
               <label
-                htmlFor="auth-password"
+                htmlFor="password"
                 className="block text-xs font-bold text-espresso mb-1.5"
               >
                 Contraseña
@@ -310,7 +324,7 @@ export function AuthScreen({
               <div className="relative">
                 <Lock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
                 <input
-                  id="auth-password"
+                  id="password"
                   name="password"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete={

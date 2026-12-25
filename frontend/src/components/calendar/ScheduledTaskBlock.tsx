@@ -140,7 +140,7 @@ export function ScheduledTaskBlock({
           : isPastDay
             ? 'cursor-not-allowed'
             : 'cursor-grab active:cursor-grabbing hover:shadow-md hover:z-20'
-      } ${liveEndMinutes !== null ? 'z-30 ring-2 ring-slate-900 shadow-md' : ''}`}
+      } ${liveEndMinutes !== null ? 'z-30 ring-2 ring-espresso shadow-md' : ''}`}
       title={
         isPastDay
           ? 'Día cerrado — puedes revisar o marcar el estado de esta tarea, pero no agregar ni mover tareas en fechas pasadas.'
@@ -266,14 +266,14 @@ export function ScheduledTaskBlock({
 
       {/* Acciones rápidas sólidas al pasar el cursor */}
       <div
-        className="hidden sm:group-hover:flex absolute bottom-2 right-1 z-20 items-center gap-0.5 bg-white border border-slate-200 rounded-lg px-0.5 py-0.5 shadow-sm"
+        className="hidden sm:group-hover:flex absolute bottom-2 right-1 z-20 items-center gap-0.5 bg-white border border-sand rounded-lg px-0.5 py-0.5 shadow-sm"
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
       >
         <button
           type="button"
           onClick={() => onEditSchedule(schedule)}
-          className="p-1 text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 rounded-md"
+          className="p-1 text-taupe hover:text-solar hover:bg-peachTint rounded-md"
           title="Editar programación"
           aria-label={`Editar programación de ${schedule.title}`}
         >
@@ -282,7 +282,7 @@ export function ScheduledTaskBlock({
         <button
           type="button"
           onClick={() => onDeleteSchedule(schedule)}
-          className="p-1 text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded-md"
+          className="p-1 text-taupe hover:text-rose-600 hover:bg-rose-50 rounded-md"
           title="Eliminar programación"
           aria-label={`Eliminar programación de ${schedule.title}`}
         >

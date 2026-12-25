@@ -141,18 +141,18 @@ function DraggablePoolCard({
           <button
             type="button"
             onClick={() => onQuickSchedule(task)}
-            className="inline-flex items-center gap-1 rounded-lg bg-white border border-slate-200 px-2 py-0.5 text-[10.5px] font-semibold text-slate-800 hover:bg-slate-50 shadow-sm"
+            className="inline-flex items-center gap-1 rounded-lg bg-white border border-sand px-2 py-0.5 text-[10.5px] font-bold text-espresso hover:bg-peachTint shadow-sm"
             title="Programar manualmente"
             aria-label={`Programar ${task.title}`}
           >
-            <CalendarPlus className="h-3 w-3 text-indigo-600" />
+            <CalendarPlus className="h-3 w-3 text-solar" />
             Programar
           </button>
 
           <button
             type="button"
             onClick={() => onEditTask(task)}
-            className="rounded-lg bg-white border border-slate-200 p-1 text-slate-600 hover:text-slate-900 hover:bg-slate-50 shadow-sm"
+            className="rounded-lg bg-white border border-sand p-1 text-taupe hover:text-espresso hover:bg-peachTint shadow-sm"
             title={isReusable ? 'Editar tarea original' : 'Editar tarea'}
             aria-label={`Editar ${task.title}`}
           >
@@ -162,7 +162,7 @@ function DraggablePoolCard({
           <button
             type="button"
             onClick={() => onDeleteTask(task)}
-            className="rounded-lg bg-white border border-slate-200 p-1 text-slate-600 hover:text-rose-600 hover:bg-rose-50 shadow-sm"
+            className="rounded-lg bg-white border border-sand p-1 text-taupe hover:text-rose-600 hover:bg-rose-50 shadow-sm"
             title="Eliminar tarea"
             aria-label={`Eliminar ${task.title}`}
           >
@@ -230,20 +230,20 @@ export function PendingTasksPanel({
       ref={setNodeRef}
       data-testid="pending-tasks-panel"
       aria-label="Tareas disponibles para programar"
-      className={`flex h-full flex-col bg-white lg:border-l border-slate-200/80 transition-colors ${
+      className={`flex h-full flex-col bg-softCream lg:border-l border-sand transition-colors ${
         isOver && isDraggingFromCalendar
-          ? 'bg-amber-50/70 ring-2 ring-inset ring-amber-400/70'
+          ? 'bg-peachTint/80 ring-2 ring-inset ring-solar/60'
           : ''
       }`}
     >
-      <div className="flex items-center justify-between px-4 py-3.5 border-b border-slate-100 shrink-0">
+      <div className="flex items-center justify-between px-4 py-3.5 border-b border-sandLight shrink-0">
         <div className="flex items-center gap-2">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+          <h2 className="text-xs font-extrabold uppercase tracking-wider text-espresso">
             Tareas disponibles
           </h2>
           <span
             data-testid="pool-count-badge"
-            className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-700 tabular-nums"
+            className="rounded-full bg-peachTint px-2 py-0.5 text-[11px] font-extrabold text-solar tabular-nums"
           >
             {visibleCount}
           </span>
@@ -252,7 +252,7 @@ export function PendingTasksPanel({
         <button
           type="button"
           onClick={onCloseMobile}
-          className="lg:hidden rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+          className="lg:hidden rounded-lg p-1.5 text-muted hover:bg-peachTint hover:text-espresso"
           aria-label="Cerrar panel de tareas"
         >
           <X className="h-4 w-4" />
@@ -262,7 +262,7 @@ export function PendingTasksPanel({
       {/* Filtros de visualización de la lista */}
       <div className="px-3.5 pt-3 pb-1 shrink-0">
         <div
-          className="flex items-center gap-1 rounded-xl bg-slate-100/90 p-1"
+          className="flex items-center gap-1 rounded-xl bg-creamTrack border border-sandLight p-1"
           role="tablist"
           aria-label="Filtrar tareas disponibles"
         >
@@ -282,12 +282,12 @@ export function PendingTasksPanel({
                 aria-selected={isActive}
                 data-testid={`pool-filter-${tab.id}`}
                 onClick={() => setPoolFilter(tab.id)}
-                className={`rounded-lg py-1.5 px-2 text-[10.5px] font-semibold transition-all whitespace-nowrap ${
+                className={`rounded-lg py-1.5 px-2 text-[10.5px] font-bold transition-all whitespace-nowrap ${
                   tab.id === 'reusable' ? 'flex-[1.35]' : 'flex-1'
                 } ${
                   isActive
-                    ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-500/20'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+                    ? 'bg-solar text-white shadow-sm'
+                    : 'text-taupe hover:text-espresso hover:bg-white/70'
                 }`}
               >
                 {tab.label}
@@ -298,7 +298,7 @@ export function PendingTasksPanel({
       </div>
 
       {isDraggingFromCalendar && (
-        <div className="mx-3.5 mt-2 rounded-xl border border-dashed border-amber-300 bg-amber-50/90 px-3 py-2 text-center text-[11px] font-semibold text-amber-800 shrink-0">
+        <div className="mx-3.5 mt-2 rounded-xl border border-dashed border-solar/50 bg-peachTint/80 px-3 py-2 text-center text-[11px] font-bold text-espresso shrink-0">
           {draggedCalendarTaskType === 'reusable'
             ? 'Suelta aquí para eliminar solo esta programación'
             : 'Suelta aquí para devolver a pendientes'}
@@ -310,23 +310,23 @@ export function PendingTasksPanel({
         {showReusable && (
           <div className="space-y-2" data-testid="pool-section-reusable">
             <div className="flex items-center justify-between px-0.5">
-              <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wider text-indigo-600">
+              <span className="inline-flex items-center gap-1.5 text-[10.5px] font-extrabold uppercase tracking-wider text-reusablePink">
                 <Repeat2 className="h-3.5 w-3.5" />
                 Reutilizables
               </span>
-              <span className="text-[10.5px] font-semibold text-slate-400 tabular-nums">
+              <span className="text-[10.5px] font-bold text-muted tabular-nums">
                 {reusableTasks.length}
               </span>
             </div>
 
             {reusableTasks.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-indigo-200/80 bg-indigo-50/30 px-3 py-4 text-center">
-                <p className="text-[11px] font-medium text-slate-600">
+              <div className="rounded-2xl border border-dashed border-pinkPop/40 bg-pinkTint/40 px-3 py-4 text-center">
+                <p className="text-[11px] font-bold text-espresso">
                   No hay tareas reutilizables
                 </p>
-                <p className="text-[10.5px] text-slate-400 mt-0.5 leading-snug">
-                  Crea tareas como <span className="font-semibold">Trabajar</span>{' '}
-                  o <span className="font-semibold">Ejercicio</span> para
+                <p className="text-[10.5px] text-taupe mt-0.5 leading-snug">
+                  Crea tareas como <span className="font-bold">Trabajar</span>{' '}
+                  o <span className="font-bold">Ejercicio</span> para
                   programarlas varios días.
                 </p>
               </div>
@@ -360,22 +360,22 @@ export function PendingTasksPanel({
         {showSingle && (
           <div className="space-y-2" data-testid="pool-section-single">
             <div className="flex items-center justify-between px-0.5">
-              <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
-                <span className="h-2 w-2 rounded-full bg-amber-400" />
+              <span className="inline-flex items-center gap-1.5 text-[10.5px] font-extrabold uppercase tracking-wider text-espresso">
+                <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
                 Pendientes únicas
               </span>
-              <span className="text-[10.5px] font-semibold text-slate-400 tabular-nums">
+              <span className="text-[10.5px] font-bold text-muted tabular-nums">
                 {unscheduledPending.length}
               </span>
             </div>
 
             {unscheduledPending.length === 0 ? (
-              <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-4 py-5 text-center">
-                <Inbox className="h-5 w-5 text-slate-300 mb-1" />
-                <p className="text-xs font-medium text-slate-500">
+              <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-sand bg-white/70 px-4 py-5 text-center">
+                <Inbox className="h-5 w-5 text-muted/70 mb-1" />
+                <p className="text-xs font-bold text-taupe">
                   No hay tareas únicas pendientes
                 </p>
-                <p className="text-[10.5px] text-slate-400 mt-0.5">
+                <p className="text-[10.5px] text-muted mt-0.5">
                   Todas están programadas o completadas.
                 </p>
               </div>
@@ -406,15 +406,15 @@ export function PendingTasksPanel({
         )}
       </div>
 
-      <div className="px-3.5 py-2.5 border-t border-slate-100 bg-slate-50/60 shrink-0">
-        <p className="text-[10.5px] text-slate-500 text-center leading-snug">
+      <div className="px-3.5 py-2.5 border-t border-sandLight bg-creamTrack/70 shrink-0">
+        <p className="text-[10.5px] text-taupe text-center leading-snug">
           <span className="hidden lg:inline">
             Arrastra al calendario o usa{' '}
-            <span className="font-semibold text-indigo-600">Programar</span>.
+            <span className="font-bold text-solar">Programar</span>.
           </span>
           <span className="lg:hidden">
             Pulsa{' '}
-            <span className="font-semibold text-indigo-600">Programar</span>{' '}
+            <span className="font-bold text-solar">Programar</span>{' '}
             para asignar día y hora.
           </span>
         </p>
@@ -427,7 +427,7 @@ export function PendingTasksPanel({
       {/* Panel lateral fijo en escritorio/laptop */}
       <section
         data-tour="available-tasks"
-        className="hidden lg:block lg:w-64 xl:w-[17.5rem] shrink-0 h-full overflow-hidden"
+        className="hidden lg:block lg:w-64 xl:w-[17.75rem] shrink-0 h-full overflow-hidden"
       >
         {panelBody}
       </section>
@@ -436,7 +436,7 @@ export function PendingTasksPanel({
       {isMobileOpen && (
         <div className="fixed inset-0 z-50 flex justify-end lg:hidden animate-fade-in">
           <div
-            className="fixed inset-0 bg-slate-900/35 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-espresso/40 backdrop-blur-[2px]"
             onClick={onCloseMobile}
           />
           <section className="relative z-10 w-[86vw] max-w-sm h-full shadow-2xl">

@@ -4,6 +4,7 @@ const DIRECT_FALLBACK_API_BASE = 'http://localhost:3001/api';
 
 export const AUTH_TOKEN_STORAGE_KEY = 'planifica_auth_token';
 export const AUTH_USER_STORAGE_KEY = 'planifica_auth_user';
+export const LAST_EMAIL_STORAGE_KEY = 'planifica_last_email';
 
 type UnauthorizedHandler = () => void;
 let unauthorizedHandler: UnauthorizedHandler | null = null;

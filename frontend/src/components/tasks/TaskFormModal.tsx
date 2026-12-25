@@ -206,20 +206,20 @@ export function TaskFormModal({
   return (
     <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in">
       <div
-        className="fixed inset-0 bg-slate-900/40 backdrop-blur-[2px]"
+        className="fixed inset-0 bg-espresso/45 backdrop-blur-sm"
         onClick={onClose}
       />
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="task-modal-title"
-        className="relative z-10 w-full sm:max-w-md max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl bg-white border border-slate-200/90 p-5 sm:p-6 shadow-float animate-scale-in"
+        className="relative z-10 w-full sm:max-w-md max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white border border-sand p-5 sm:p-6 shadow-warmCard animate-scale-in"
       >
-        <div className="flex items-center justify-between pb-3.5 border-b border-slate-100">
+        <div className="flex items-center justify-between pb-3.5 border-b border-sandLight">
           <div>
             <h2
               id="task-modal-title"
-              className="text-base font-bold text-slate-900 tracking-tight"
+              className="font-display text-lg text-espresso tracking-tight"
             >
               {editingTask
                 ? editingTask.taskType === 'reusable'
@@ -228,7 +228,7 @@ export function TaskFormModal({
                 : 'Nueva tarea'}
             </h2>
             {editingTask?.taskType === 'reusable' && (
-              <p className="text-[11px] text-slate-500 mt-0.5">
+              <p className="text-[11px] text-taupe mt-0.5">
                 Los cambios de nombre o descripción se aplican a la tarea base.
               </p>
             )}
@@ -236,7 +236,7 @@ export function TaskFormModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            className="h-8 w-8 rounded-full bg-creamTrack flex items-center justify-center text-espresso hover:bg-solar hover:text-white transition-colors"
             aria-label="Cerrar modal"
           >
             <X className="h-4 w-4" />
@@ -252,7 +252,7 @@ export function TaskFormModal({
 
           {/* Selector de tipo de tarea: Única vs Reutilizable */}
           <div>
-            <span className="block text-xs font-semibold text-slate-700 mb-1.5">
+            <span className="block text-xs font-bold text-espresso mb-1.5">
               Tipo de tarea
             </span>
             <div className="grid grid-cols-2 gap-2">
@@ -262,26 +262,26 @@ export function TaskFormModal({
                 onClick={() => setTaskType('single')}
                 className={`flex items-start gap-2 rounded-xl border p-2.5 text-left transition-all disabled:opacity-50 disabled:cursor-not-allowed ${
                   taskType === 'single'
-                    ? 'border-indigo-500 bg-indigo-50/70 ring-1 ring-indigo-500/20'
-                    : 'border-slate-200 bg-white hover:bg-slate-50'
+                    ? 'border-solar bg-peachTint/70 ring-1 ring-solar/20'
+                    : 'border-sand bg-softCream hover:bg-creamTrack'
                 }`}
               >
                 <CheckCircle2
                   className={`h-4 w-4 mt-0.5 shrink-0 ${
-                    taskType === 'single' ? 'text-indigo-600' : 'text-slate-400'
+                    taskType === 'single' ? 'text-solar' : 'text-muted'
                   }`}
                 />
                 <div>
                   <span
-                    className={`block text-xs font-semibold ${
+                    className={`block text-xs font-bold ${
                       taskType === 'single'
-                        ? 'text-indigo-950'
-                        : 'text-slate-700'
+                        ? 'text-espresso'
+                        : 'text-taupe'
                     }`}
                   >
                     Tarea única
                   </span>
-                  <span className="block text-[10px] text-slate-500 leading-tight mt-0.5">
+                  <span className="block text-[10px] text-taupe leading-tight mt-0.5">
                     Se realiza una vez
                   </span>
                 </div>
@@ -292,28 +292,28 @@ export function TaskFormModal({
                 onClick={() => setTaskType('reusable')}
                 className={`flex items-start gap-2 rounded-xl border p-2.5 text-left transition-all ${
                   taskType === 'reusable'
-                    ? 'border-indigo-500 bg-indigo-50/70 ring-1 ring-indigo-500/20'
-                    : 'border-slate-200 bg-white hover:bg-slate-50'
+                    ? 'border-pinkPop bg-pinkTint/70 ring-1 ring-pinkPop/20'
+                    : 'border-sand bg-softCream hover:bg-creamTrack'
                 }`}
               >
                 <Repeat2
                   className={`h-4 w-4 mt-0.5 shrink-0 ${
                     taskType === 'reusable'
-                      ? 'text-indigo-600'
-                      : 'text-slate-400'
+                      ? 'text-reusablePink'
+                      : 'text-muted'
                   }`}
                 />
                 <div>
                   <span
-                    className={`block text-xs font-semibold ${
+                    className={`block text-xs font-bold ${
                       taskType === 'reusable'
-                        ? 'text-indigo-950'
-                        : 'text-slate-700'
+                        ? 'text-espresso'
+                        : 'text-taupe'
                     }`}
                   >
                     Reutilizable
                   </span>
-                  <span className="block text-[10px] text-slate-500 leading-tight mt-0.5">
+                  <span className="block text-[10px] text-taupe leading-tight mt-0.5">
                     Múltiples días/horas
                   </span>
                 </div>
@@ -330,7 +330,7 @@ export function TaskFormModal({
           <div>
             <label
               htmlFor="task-title"
-              className="block text-xs font-semibold text-slate-700 mb-1"
+              className="block text-xs font-bold text-espresso mb-1"
             >
               Título <span className="text-rose-500">*</span>
             </label>
@@ -346,16 +346,16 @@ export function TaskFormModal({
                   : 'Ej. Preparar presentación semanal'
               }
               autoFocus
-              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 focus:outline-none"
+              className="w-full rounded-xl border border-sand bg-softCream px-3.5 py-2.5 text-sm text-espresso placeholder:text-muted focus:bg-white focus:border-solar focus:ring-4 focus:ring-solar/15 focus:outline-none"
             />
           </div>
 
           <div>
             <label
               htmlFor="task-desc"
-              className="block text-xs font-semibold text-slate-700 mb-1"
+              className="block text-xs font-bold text-espresso mb-1"
             >
-              Descripción <span className="font-normal text-slate-400">(opcional)</span>
+              Descripción <span className="font-normal text-muted">(opcional)</span>
             </label>
             <textarea
               id="task-desc"
@@ -364,23 +364,23 @@ export function TaskFormModal({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Detalles o notas breves..."
-              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 focus:outline-none resize-none"
+              className="w-full rounded-xl border border-sand bg-softCream px-3.5 py-2 text-sm text-espresso placeholder:text-muted focus:bg-white focus:border-solar focus:ring-4 focus:ring-solar/15 focus:outline-none resize-none"
             />
           </div>
 
           {editingTask && taskType === 'single' && (
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              <label className="block text-xs font-bold text-espresso mb-1.5">
                 Estado
               </label>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => setStatus('pending')}
-                  className={`rounded-xl border px-3 py-2 text-xs font-semibold transition-all ${
+                  className={`rounded-xl border px-3 py-2 text-xs font-bold transition-all ${
                     status === 'pending'
-                      ? 'border-slate-900 bg-slate-900 text-white'
-                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                      ? 'border-espresso bg-espresso text-white'
+                      : 'border-sand bg-softCream text-taupe hover:bg-creamTrack'
                   }`}
                 >
                   Pendiente
@@ -388,10 +388,10 @@ export function TaskFormModal({
                 <button
                   type="button"
                   onClick={() => setStatus('completed')}
-                  className={`rounded-xl border px-3 py-2 text-xs font-semibold transition-all ${
+                  className={`rounded-xl border px-3 py-2 text-xs font-bold transition-all ${
                     status === 'completed'
-                      ? 'border-emerald-600 bg-emerald-600 text-white'
-                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                      ? 'border-emeraldDone bg-emeraldDone text-white'
+                      : 'border-sand bg-softCream text-taupe hover:bg-creamTrack'
                   }`}
                 >
                   Completada
@@ -401,8 +401,8 @@ export function TaskFormModal({
           )}
 
           {isEditingReusable ? (
-            <div className="flex items-start gap-2.5 rounded-xl border border-indigo-100 bg-indigo-50/70 p-3.5 text-xs text-indigo-900">
-              <Info className="h-4 w-4 text-indigo-600 shrink-0 mt-0.5" />
+            <div className="flex items-start gap-2.5 rounded-2xl border border-pinkPop/30 bg-pinkTint/60 p-3.5 text-xs text-espresso">
+              <Info className="h-4 w-4 text-reusablePink shrink-0 mt-0.5" />
               <p className="leading-relaxed">
                 Esta tarea tiene{' '}
                 <span className="font-bold">
@@ -416,7 +416,7 @@ export function TaskFormModal({
               </p>
             </div>
           ) : (
-            <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 p-3.5 space-y-3">
+            <div className="rounded-2xl border border-sandLight bg-softCream p-3.5 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <label className="inline-flex items-center gap-2 cursor-pointer select-none">
                   <input
@@ -424,15 +424,15 @@ export function TaskFormModal({
                     type="checkbox"
                     checked={hasSchedule}
                     onChange={(e) => setHasSchedule(e.target.checked)}
-                    className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                    className="h-4 w-4 rounded border-sand accent-solar"
                   />
-                  <span className="text-xs font-semibold text-slate-700">
+                  <span className="text-xs font-bold text-espresso">
                     Asignar fecha y horario en el calendario
                   </span>
                 </label>
 
                 {hasSchedule && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-white border border-slate-200 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 shrink-0 tabular-nums">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white border border-sand px-2 py-0.5 text-[11px] font-bold text-solar shrink-0 tabular-nums">
                     <Clock className="h-3 w-3" />
                     {formatDurationLabel(startTime, endTime)}
                   </span>
@@ -440,7 +440,7 @@ export function TaskFormModal({
               </div>
 
               {!hasSchedule && !editingTask && (
-                <p className="text-[11px] text-slate-500 leading-relaxed">
+                <p className="text-[11px] text-taupe leading-relaxed">
                   {taskType === 'reusable'
                     ? 'Se guardará en tus tareas reutilizables para que puedas arrastrarla o programarla en múltiples días.'
                     : 'Se guardará en pendientes sin horario para que puedas arrastrarla o programarla cuando quieras.'}
@@ -452,7 +452,7 @@ export function TaskFormModal({
                   <div>
                     <label
                       htmlFor="task-date"
-                      className="block text-[11px] font-semibold text-slate-600 mb-1"
+                      className="block text-[11px] font-bold text-taupe mb-1"
                     >
                       Fecha programada
                     </label>
@@ -475,7 +475,7 @@ export function TaskFormModal({
                           setFormError(null);
                         }
                       }}
-                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none"
+                      className="w-full rounded-xl border border-sand bg-white px-3 py-2 text-xs text-espresso focus:border-solar focus:outline-none"
                     />
                     {scheduledDate &&
                       scheduledDate !== editingTask?.scheduledDate &&
@@ -490,7 +490,7 @@ export function TaskFormModal({
                     <div>
                       <label
                         htmlFor="task-start"
-                        className="block text-[11px] font-semibold text-slate-600 mb-1"
+                        className="block text-[11px] font-bold text-taupe mb-1"
                       >
                         Hora de inicio
                       </label>
@@ -498,7 +498,7 @@ export function TaskFormModal({
                         id="task-start"
                         value={startTime}
                         onChange={(e) => handleStartTimeChange(e.target.value)}
-                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 tabular-nums focus:border-indigo-500 focus:outline-none"
+                        className="w-full rounded-xl border border-sand bg-white px-3 py-2 text-xs text-espresso tabular-nums focus:border-solar focus:outline-none"
                       >
                         {START_OPTIONS.map((opt) => (
                           <option key={opt} value={opt}>
@@ -511,7 +511,7 @@ export function TaskFormModal({
                     <div>
                       <label
                         htmlFor="task-end"
-                        className="block text-[11px] font-semibold text-slate-600 mb-1"
+                        className="block text-[11px] font-bold text-taupe mb-1"
                       >
                         Hora de finalización
                       </label>
@@ -519,7 +519,7 @@ export function TaskFormModal({
                         id="task-end"
                         value={endTime}
                         onChange={(e) => setEndTime(e.target.value)}
-                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 tabular-nums focus:border-indigo-500 focus:outline-none"
+                        className="w-full rounded-xl border border-sand bg-white px-3 py-2 text-xs text-espresso tabular-nums focus:border-solar focus:outline-none"
                       >
                         {validEndOptions.map((opt) => (
                           <option key={opt} value={opt}>
@@ -536,7 +536,7 @@ export function TaskFormModal({
                       <button
                         type="button"
                         onClick={() => setHasSchedule(false)}
-                        className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 hover:text-rose-600"
+                        className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-taupe hover:text-rose-600"
                       >
                         <CalendarX2 className="h-3.5 w-3.5" />
                         Quitar del calendario y devolver a pendientes
@@ -552,14 +552,14 @@ export function TaskFormModal({
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+              className="rounded-full border border-sand bg-white px-4 py-2 text-xs font-bold text-taupe hover:bg-creamTrack hover:text-espresso"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm shadow-indigo-500/25 hover:bg-indigo-700 disabled:opacity-60"
+              className="rounded-full bg-solar px-5 py-2 text-xs font-bold text-white shadow-warmBtn hover:bg-solarDark disabled:opacity-60"
             >
               {isSubmitting
                 ? 'Guardando...'

@@ -88,19 +88,19 @@ export function WeeklyCalendarGrid({
     <div
       ref={scrollContainerRef}
       data-testid="weekly-calendar-scroll"
-      className="flex-1 overflow-auto bg-white"
+      className="flex-1 overflow-auto bg-white border-t border-sand"
     >
       {/* En móvil/tablet conserva columnas amplias y legibles con scroll horizontal; en escritorio se ajusta al 100% */}
       <div className="min-w-[812px] lg:min-w-0">
         {/* Cabecera fija con los 7 días de lunes a domingo */}
-        <div className="sticky top-0 z-20 flex bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-[0_1px_0_rgba(15,23,42,0.03)]">
-          <div className="sticky left-0 z-30 w-14 sm:w-16 shrink-0 bg-white/95 border-r border-slate-200/80 flex items-center justify-center">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+        <div className="sticky top-0 z-20 flex bg-softCream/95 backdrop-blur-md border-b border-sand">
+          <div className="sticky left-0 z-30 w-14 sm:w-16 shrink-0 bg-softCream/95 border-r border-sandLight flex items-center justify-center">
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-muted">
               Hora
             </span>
           </div>
 
-          <div className="grid flex-1 grid-cols-7 divide-x divide-slate-200/70">
+          <div className="grid flex-1 grid-cols-7 divide-x divide-sandLight">
             {weekDays.map((day) => {
               const count = schedulesByDate.get(day.isoDate)?.length ?? 0;
               return (
@@ -116,22 +116,22 @@ export function WeeklyCalendarGrid({
                         ? 'Hoy'
                         : undefined
                   }
-                  className={`relative px-2 py-2 text-center transition-colors ${
+                  className={`relative px-2 py-2.5 text-center transition-colors ${
                     day.isToday
-                      ? 'bg-indigo-100/85 border-t-4 border-t-indigo-600 border-b-2 border-b-indigo-500 border-x-2 border-x-indigo-200 z-10'
+                      ? 'bg-[#FFF7F0] border-t-4 border-t-solar border-b-2 border-b-solar border-x-2 border-x-solar/20 z-10'
                       : day.isPast
-                        ? 'bg-closed-pattern border-t-4 border-t-slate-400/50 border-b border-b-slate-300'
-                        : 'bg-white border-t-4 border-t-transparent'
+                        ? 'bg-closed-pattern border-t-4 border-t-sand border-b border-b-sand'
+                        : 'bg-softCream border-t-4 border-t-transparent'
                   }`}
                 >
                   <div className="flex items-center justify-center gap-1">
                     <span
-                      className={`text-[10.5px] font-bold uppercase tracking-wider ${
+                      className={`text-[10.5px] font-extrabold uppercase tracking-wider ${
                         day.isToday
-                          ? 'text-indigo-800'
+                          ? 'text-solar'
                           : day.isPast
-                            ? 'text-slate-600'
-                            : 'text-slate-500'
+                            ? 'text-taupe'
+                            : 'text-taupe'
                       }`}
                     >
                       {day.shortName}
@@ -139,7 +139,7 @@ export function WeeklyCalendarGrid({
                     {day.isToday && (
                       <span
                         data-testid="today-badge"
-                        className="inline-flex items-center rounded-full bg-indigo-600 px-1.5 py-px text-[9px] font-bold uppercase tracking-wider text-white shadow-sm"
+                        className="inline-flex items-center rounded-full bg-gradient-to-r from-solar to-pinkPop px-1.5 py-px text-[9px] font-extrabold uppercase tracking-wider text-white shadow-sm"
                       >
                         Hoy
                       </span>
@@ -147,7 +147,7 @@ export function WeeklyCalendarGrid({
                     {day.isPast && (
                       <span
                         data-testid={`closed-badge-${day.isoDate}`}
-                        className="inline-flex items-center gap-0.5 rounded-full bg-slate-300/90 border border-slate-400/40 px-1.5 py-px text-[9px] font-bold text-slate-700"
+                        className="inline-flex items-center gap-0.5 rounded-full bg-white/85 border border-sand px-1.5 py-px text-[9px] font-bold text-muted"
                       >
                         <Lock className="h-2.5 w-2.5" />
                         Cerrado
@@ -157,23 +157,23 @@ export function WeeklyCalendarGrid({
 
                   <div className="mt-1.5 inline-flex items-center justify-center gap-1.5">
                     <span
-                      className={`inline-flex h-7 min-w-[1.75rem] items-center justify-center rounded-full px-1.5 text-xs font-bold tabular-nums ${
+                      className={`inline-flex h-7 min-w-[1.75rem] items-center justify-center rounded-full px-1.5 text-xs font-extrabold tabular-nums ${
                         day.isToday
-                          ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/35 ring-4 ring-indigo-300/70'
+                          ? 'bg-solar text-white shadow-warmBtn ring-4 ring-solar/20'
                           : day.isPast
-                            ? 'text-slate-600'
-                            : 'text-slate-800'
+                            ? 'text-taupe'
+                            : 'text-espresso'
                       }`}
                     >
                       {day.dayNumber}
                     </span>
                     <span
-                      className={`text-[11px] font-medium ${
+                      className={`text-[11px] font-semibold ${
                         day.isToday
-                          ? 'text-indigo-700'
+                          ? 'text-solar'
                           : day.isPast
-                            ? 'text-slate-600'
-                            : 'text-slate-400'
+                            ? 'text-muted'
+                            : 'text-muted'
                       }`}
                     >
                       {day.monthShort}
@@ -183,12 +183,12 @@ export function WeeklyCalendarGrid({
                   {count > 0 && (
                     <div className="mt-1 flex justify-center">
                       <span
-                        className={`text-[10px] font-semibold px-1.5 rounded-full tabular-nums ${
+                        className={`text-[10px] font-bold px-1.5 rounded-full tabular-nums ${
                           day.isToday
-                            ? 'bg-indigo-200/90 text-indigo-900'
+                            ? 'bg-peachTint text-solar'
                             : day.isPast
-                              ? 'bg-slate-300/80 text-slate-700'
-                              : 'bg-slate-100 text-slate-600'
+                              ? 'bg-white/80 text-taupe border border-sand'
+                              : 'bg-creamTrack text-taupe'
                         }`}
                       >
                         {count} {count === 1 ? 'tarea' : 'tareas'}
@@ -206,7 +206,7 @@ export function WeeklyCalendarGrid({
           {/* Columna lateral fija de horas */}
           <div
             style={{ height: `${totalDayHeightPx}px` }}
-            className="sticky left-0 z-10 w-14 sm:w-16 shrink-0 bg-white border-r border-slate-200/80 select-none relative"
+            className="sticky left-0 z-10 w-14 sm:w-16 shrink-0 bg-softCream border-r border-sandLight select-none relative"
           >
             {HOURS.map((hour) => (
               <div
@@ -217,7 +217,7 @@ export function WeeklyCalendarGrid({
                 }}
                 className="absolute inset-x-0 pr-2 text-right"
               >
-                <span className="inline-block -translate-y-2 text-[11px] font-medium text-slate-400 tabular-nums">
+                <span className="inline-block -translate-y-2 text-[11px] font-semibold text-muted tabular-nums">
                   {hour === 0
                     ? '00:00'
                     : `${String(hour).padStart(2, '0')}:00`}
@@ -228,14 +228,14 @@ export function WeeklyCalendarGrid({
               style={{ top: `${totalDayHeightPx}px` }}
               className="absolute inset-x-0 pr-2 text-right"
             >
-              <span className="inline-block -translate-y-2 text-[11px] font-medium text-slate-400 tabular-nums">
+              <span className="inline-block -translate-y-2 text-[11px] font-semibold text-muted tabular-nums">
                 24:00
               </span>
             </div>
           </div>
 
           {/* 7 columnas diarias (lunes a domingo) */}
-          <div className="grid flex-1 grid-cols-7 divide-x divide-slate-200/70 border-b border-slate-200/80">
+          <div className="grid flex-1 grid-cols-7 divide-x divide-sandLight border-b border-sand">
             {weekDays.map((day) => {
               const daySchedules = schedulesByDate.get(day.isoDate) ?? [];
               const positioned = computeDayOverlapLayout(daySchedules);
@@ -264,7 +264,7 @@ export function WeeklyCalendarGrid({
                   style={{ height: `${totalDayHeightPx}px` }}
                   className={`relative ${
                     day.isToday
-                      ? 'bg-indigo-50/70 border-x-2 border-indigo-200 z-10'
+                      ? 'bg-[#FFF7F0] border-x-2 border-solar/20 z-10'
                       : day.isPast
                         ? 'bg-closed-pattern'
                         : 'bg-white'
@@ -288,9 +288,9 @@ export function WeeklyCalendarGrid({
                       style={{ top: `${nowTopPx}px` }}
                       className="pointer-events-none absolute inset-x-0 z-20 flex items-center -translate-y-1/2"
                     >
-                      <span className="h-2.5 w-2.5 -ml-1 rounded-full bg-indigo-600 ring-2 ring-white shadow-sm" />
-                      <span className="flex-1 h-[2px] bg-indigo-600/90" />
-                      <span className="mr-0.5 rounded bg-indigo-600 px-1 py-px text-[9px] font-bold text-white tabular-nums shadow-sm">
+                      <span className="h-2.5 w-2.5 -ml-1 rounded-full bg-solar ring-2 ring-white shadow-sm" />
+                      <span className="flex-1 h-[2px] bg-solar/90" />
+                      <span className="mr-0.5 rounded bg-solar px-1.5 py-px text-[9px] font-bold text-white tabular-nums shadow-sm">
                         {currentTimeLabel}
                       </span>
                     </div>
@@ -302,9 +302,9 @@ export function WeeklyCalendarGrid({
                         top: `${previewTop + 2}px`,
                         height: `${Math.max(24, previewHeight - 4)}px`,
                       }}
-                      className="pointer-events-none absolute inset-x-1 z-20 rounded-xl border-2 border-dashed border-indigo-400 bg-indigo-50/70 px-2 py-1 flex flex-col justify-center"
+                      className="pointer-events-none absolute inset-x-1 z-20 rounded-xl border-2 border-dashed border-solar bg-peachTint/85 px-2 py-1 flex flex-col justify-center"
                     >
-                      <span className="text-[10.5px] font-bold text-indigo-800 truncate tabular-nums">
+                      <span className="text-[10.5px] font-bold text-espresso truncate tabular-nums">
                         {previewForDay.startTime}–{previewForDay.endTime} ·{' '}
                         {formatDurationLabel(
                           previewForDay.startTime,

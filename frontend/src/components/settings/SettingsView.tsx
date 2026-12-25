@@ -235,27 +235,27 @@ export function SettingsView({
         {/* Sección 1: Perfil */}
         <section
           aria-labelledby="settings-profile-heading"
-          className="rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-card"
+          className="rounded-3xl border border-sand bg-white p-5 sm:p-6 shadow-warmCard"
         >
           <div className="flex items-start gap-3 mb-5">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-peachTint text-solar border border-solar/15">
               <User className="h-4.5 w-4.5" />
             </span>
             <div>
               <h2
                 id="settings-profile-heading"
-                className="text-sm sm:text-base font-bold text-slate-900"
+                className="font-display text-sm sm:text-base text-espresso"
               >
                 Perfil
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-taupe mt-0.5">
                 Actualiza tu foto y la información visible de tu cuenta.
               </p>
             </div>
           </div>
 
           {/* Foto de perfil */}
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4 pb-5 mb-5 border-b border-slate-100">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-4 pb-5 mb-5 border-b border-sandLight">
             <div className="relative shrink-0 self-start">
               {displayedAvatar && !avatarFailed ? (
                 <img
@@ -264,19 +264,19 @@ export function SettingsView({
                   referrerPolicy="no-referrer"
                   onError={() => setAvatarFailed(true)}
                   data-testid="settings-avatar-preview"
-                  className="h-20 w-20 rounded-full object-cover ring-4 ring-indigo-50 border border-slate-200"
+                  className="h-20 w-20 rounded-full object-cover ring-4 ring-peachTint border border-sand"
                 />
               ) : (
                 <div
                   data-testid="settings-avatar-initials"
-                  className="flex h-20 w-20 items-center justify-center rounded-full bg-indigo-600 text-2xl font-bold text-white ring-4 ring-indigo-50 uppercase select-none"
+                  className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-solar to-pinkPop text-2xl font-extrabold text-white ring-4 ring-peachTint uppercase select-none"
                 >
                   {getUserInitials(user.name)}
                 </div>
               )}
 
               {isUpdatingAvatar && (
-                <div className="absolute inset-0 flex items-center justify-center rounded-full bg-slate-900/45 text-white">
+                <div className="absolute inset-0 flex items-center justify-center rounded-full bg-espresso/45 text-white">
                   <Loader2 className="h-5 w-5 animate-spin" />
                 </div>
               )}
@@ -284,10 +284,10 @@ export function SettingsView({
 
             <div className="flex-1 min-w-0 space-y-2.5">
               <div>
-                <p className="text-xs font-semibold text-slate-800">
+                <p className="text-xs font-bold text-espresso">
                   Foto de perfil
                 </p>
-                <p className="text-[11px] text-slate-500 mt-0.5">
+                <p className="text-[11px] text-taupe mt-0.5">
                   Formatos JPG, PNG o WebP. Tamaño máximo de 2 MB.
                 </p>
               </div>
@@ -306,7 +306,7 @@ export function SettingsView({
                   disabled={isUpdatingAvatar}
                   onClick={() => fileInputRef.current?.click()}
                   data-testid="settings-upload-avatar-btn"
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm shadow-indigo-500/20 hover:bg-indigo-700 disabled:opacity-60 transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-solar px-4 py-2 text-xs font-bold text-white shadow-warmBtn hover:bg-solarDark disabled:opacity-60 transition-colors"
                 >
                   <Camera className="h-3.5 w-3.5" />
                   {displayedAvatar ? 'Cambiar foto' : 'Subir foto'}
@@ -318,7 +318,7 @@ export function SettingsView({
                     disabled={isUpdatingAvatar}
                     onClick={() => void handleRemoveAvatar()}
                     data-testid="settings-remove-avatar-btn"
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-600 disabled:opacity-60 transition-colors"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-sand bg-softCream px-4 py-2 text-xs font-bold text-taupe hover:bg-rose-50 hover:border-rose-200 hover:text-rose-600 disabled:opacity-60 transition-colors"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     Quitar foto
@@ -333,7 +333,7 @@ export function SettingsView({
             <div>
               <label
                 htmlFor="settings-name"
-                className="block text-xs font-semibold text-slate-700 mb-1.5"
+                className="block text-xs font-bold text-espresso mb-1.5"
               >
                 Nombre completo
               </label>
@@ -345,7 +345,7 @@ export function SettingsView({
                 maxLength={120}
                 placeholder="Tu nombre completo"
                 data-testid="settings-name-input"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 focus:outline-none"
+                className="w-full rounded-xl border border-sand bg-softCream px-3.5 py-2.5 text-sm text-espresso placeholder:text-muted focus:bg-white focus:border-solar focus:ring-4 focus:ring-solar/15 focus:outline-none"
               />
             </div>
 
@@ -353,16 +353,16 @@ export function SettingsView({
               <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                 <label
                   htmlFor="settings-email"
-                  className="text-xs font-semibold text-slate-700"
+                  className="text-xs font-bold text-espresso"
                 >
                   Correo electrónico
                 </label>
                 <span
                   data-testid="settings-auth-provider-badge"
-                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold border ${
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold border ${
                     isGoogleAccount
-                      ? 'border-sky-200 bg-sky-50 text-sky-700'
-                      : 'border-indigo-200 bg-indigo-50 text-indigo-700'
+                      ? 'border-pinkPop/40 bg-pinkTint text-reusablePink'
+                      : 'border-solar/25 bg-peachTint text-solar'
                   }`}
                 >
                   <Mail className="h-3 w-3" />
@@ -376,7 +376,7 @@ export function SettingsView({
                 readOnly
                 disabled
                 data-testid="settings-email-readonly"
-                className="w-full rounded-xl border border-slate-200 bg-slate-100/80 px-3.5 py-2.5 text-sm text-slate-500 cursor-not-allowed"
+                className="w-full rounded-xl border border-sand bg-creamTrack px-3.5 py-2.5 text-sm text-taupe cursor-not-allowed"
               />
             </div>
 
@@ -385,7 +385,7 @@ export function SettingsView({
                 type="submit"
                 disabled={isSavingProfile || !isNameDirty || trimmedName.length < 2}
                 data-testid="settings-save-profile-btn"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm shadow-indigo-500/20 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-full bg-solar px-5 py-2 text-xs font-bold text-white shadow-warmBtn hover:bg-solarDark disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 {isSavingProfile ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -401,20 +401,20 @@ export function SettingsView({
         {/* Sección 2: Seguridad */}
         <section
           aria-labelledby="settings-security-heading"
-          className="rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-card"
+          className="rounded-3xl border border-sand bg-white p-5 sm:p-6 shadow-warmCard"
         >
           <div className="flex items-start gap-3 mb-5">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-peachTint text-solar border border-solar/15">
               <ShieldCheck className="h-4.5 w-4.5" />
             </span>
             <div>
               <h2
                 id="settings-security-heading"
-                className="text-sm sm:text-base font-bold text-slate-900"
+                className="font-display text-sm sm:text-base text-espresso"
               >
                 Seguridad
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-taupe mt-0.5">
                 Mantén protegida tu cuenta de Planifica.
               </p>
             </div>
@@ -423,12 +423,12 @@ export function SettingsView({
           {isGoogleAccount ? (
             <div
               data-testid="settings-google-security-note"
-              className="flex items-start gap-3 rounded-xl border border-sky-200/80 bg-sky-50/70 p-4 text-xs text-sky-900"
+              className="flex items-start gap-3 rounded-2xl border border-pinkPop/30 bg-pinkTint/60 p-4 text-xs text-espresso"
             >
-              <Lock className="h-4 w-4 text-sky-600 shrink-0 mt-0.5" />
+              <Lock className="h-4 w-4 text-reusablePink shrink-0 mt-0.5" />
               <div className="space-y-0.5 leading-relaxed">
-                <p className="font-semibold">Acceso gestionado por Google</p>
-                <p className="text-sky-800/90">
+                <p className="font-bold">Acceso gestionado por Google</p>
+                <p className="text-cocoa">
                   Iniciaste sesión con tu cuenta de Google, por lo que no necesitas
                   una contraseña en Planifica. Puedes administrar tu seguridad
                   directamente desde tu cuenta de Google.
@@ -449,7 +449,7 @@ export function SettingsView({
               <div>
                 <label
                   htmlFor="settings-current-password"
-                  className="block text-xs font-semibold text-slate-700 mb-1.5"
+                  className="block text-xs font-bold text-espresso mb-1.5"
                 >
                   Contraseña actual
                 </label>
@@ -462,12 +462,12 @@ export function SettingsView({
                     onChange={(e) => setCurrentPassword(e.target.value)}
                     placeholder="Ingresa tu contraseña actual"
                     data-testid="settings-current-password-input"
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 pr-10 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 focus:outline-none"
+                    className="w-full rounded-xl border border-sand bg-softCream px-3.5 pr-10 py-2.5 text-sm text-espresso placeholder:text-muted focus:bg-white focus:border-solar focus:ring-4 focus:ring-solar/15 focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => setShowCurrentPassword((prev) => !prev)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-muted hover:bg-peachTint/60 hover:text-solar"
                     aria-label={
                       showCurrentPassword
                         ? 'Ocultar contraseña actual'
@@ -487,7 +487,7 @@ export function SettingsView({
                 <div>
                   <label
                     htmlFor="settings-new-password"
-                    className="block text-xs font-semibold text-slate-700 mb-1.5"
+                    className="block text-xs font-bold text-espresso mb-1.5"
                   >
                     Nueva contraseña
                   </label>
@@ -500,12 +500,12 @@ export function SettingsView({
                       onChange={(e) => setNewPassword(e.target.value)}
                       placeholder="Mínimo 6 caracteres"
                       data-testid="settings-new-password-input"
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 pr-10 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 focus:outline-none"
+                      className="w-full rounded-xl border border-sand bg-softCream px-3.5 pr-10 py-2.5 text-sm text-espresso placeholder:text-muted focus:bg-white focus:border-solar focus:ring-4 focus:ring-solar/15 focus:outline-none"
                     />
                     <button
                       type="button"
                       onClick={() => setShowNewPassword((prev) => !prev)}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-muted hover:bg-peachTint/60 hover:text-solar"
                       aria-label={
                         showNewPassword
                           ? 'Ocultar nueva contraseña'
@@ -524,7 +524,7 @@ export function SettingsView({
                 <div>
                   <label
                     htmlFor="settings-confirm-password"
-                    className="block text-xs font-semibold text-slate-700 mb-1.5"
+                    className="block text-xs font-bold text-espresso mb-1.5"
                   >
                     Confirmar nueva contraseña
                   </label>
@@ -537,12 +537,12 @@ export function SettingsView({
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="Repite la nueva contraseña"
                       data-testid="settings-confirm-password-input"
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 pr-10 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 focus:outline-none"
+                      className="w-full rounded-xl border border-sand bg-softCream px-3.5 pr-10 py-2.5 text-sm text-espresso placeholder:text-muted focus:bg-white focus:border-solar focus:ring-4 focus:ring-solar/15 focus:outline-none"
                     />
                     <button
                       type="button"
                       onClick={() => setShowConfirmPassword((prev) => !prev)}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-muted hover:bg-peachTint/60 hover:text-solar"
                       aria-label={
                         showConfirmPassword
                           ? 'Ocultar confirmación'
@@ -564,7 +564,7 @@ export function SettingsView({
                   type="submit"
                   disabled={isSavingPassword}
                   data-testid="settings-save-password-btn"
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm shadow-indigo-500/20 hover:bg-indigo-700 disabled:opacity-50 transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-solar px-5 py-2 text-xs font-bold text-white shadow-warmBtn hover:bg-solarDark disabled:opacity-50 transition-colors"
                 >
                   {isSavingPassword ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -581,32 +581,32 @@ export function SettingsView({
         {/* Sección 3: Preferencias de Planifica */}
         <section
           aria-labelledby="settings-preferences-heading"
-          className="rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-card"
+          className="rounded-3xl border border-sand bg-white p-5 sm:p-6 shadow-warmCard"
         >
           <div className="flex items-start gap-3 mb-4">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-pinkTint text-reusablePink border border-pinkPop/30">
               <Sparkles className="h-4.5 w-4.5" />
             </span>
             <div>
               <h2
                 id="settings-preferences-heading"
-                className="text-sm sm:text-base font-bold text-slate-900"
+                className="font-display text-sm sm:text-base text-espresso"
               >
                 Preferencias de Planifica
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-taupe mt-0.5">
                 Repasa el recorrido guiado cuando necesites recordar cómo organizar
                 tu semana.
               </p>
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-2xl border border-sandLight bg-softCream p-4">
             <div>
-              <p className="text-xs font-semibold text-slate-800">
+              <p className="text-xs font-bold text-espresso">
                 Tutorial interactivo
               </p>
-              <p className="text-[11px] text-slate-500 mt-0.5">
+              <p className="text-[11px] text-taupe mt-0.5">
                 Vuelve a mostrar la guía paso a paso dentro del planificador semanal.
               </p>
             </div>
@@ -614,7 +614,7 @@ export function SettingsView({
               type="button"
               onClick={onStartTour}
               data-testid="settings-replay-tour-btn"
-              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 transition-colors"
+              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border border-pinkPop/40 bg-pinkTint px-4 py-2 text-xs font-bold text-reusablePink hover:bg-pinkPop hover:text-white transition-colors"
             >
               <HelpCircle className="h-3.5 w-3.5" />
               Volver a ver el tutorial interactivo
@@ -625,7 +625,7 @@ export function SettingsView({
         {/* Sección 4: Zona de peligro */}
         <section
           aria-labelledby="settings-danger-heading"
-          className="rounded-2xl border border-rose-200/90 bg-rose-50/60 p-5 sm:p-6"
+          className="rounded-3xl border border-rose-200/90 bg-rose-50/70 p-5 sm:p-6"
         >
           <div className="flex items-start gap-3 mb-4">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-600 border border-rose-200">
@@ -634,11 +634,11 @@ export function SettingsView({
             <div>
               <h2
                 id="settings-danger-heading"
-                className="text-sm sm:text-base font-bold text-rose-900"
+                className="font-display text-sm sm:text-base text-rose-900"
               >
                 Zona de peligro
               </h2>
-              <p className="text-xs text-rose-800/80 mt-0.5 leading-relaxed">
+              <p className="text-xs text-rose-800/85 mt-0.5 leading-relaxed">
                 Eliminar tu cuenta borrará de forma permanente tu perfil, tus tareas
                 y todas tus programaciones semanales. Esta acción no se puede
                 deshacer.
@@ -650,7 +650,7 @@ export function SettingsView({
             type="button"
             onClick={() => setIsDeleteModalOpen(true)}
             data-testid="settings-delete-account-btn"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-rose-300 bg-white px-4 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-600 hover:text-white hover:border-rose-600 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-full border border-rose-300 bg-white px-4 py-2 text-xs font-bold text-rose-700 hover:bg-rose-600 hover:text-white hover:border-rose-600 transition-colors"
           >
             <Trash2 className="h-3.5 w-3.5" />
             Eliminar cuenta
@@ -667,10 +667,10 @@ export function SettingsView({
           aria-labelledby="delete-account-modal-title"
         >
           <div
-            className="fixed inset-0 bg-slate-900/45 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-espresso/45 backdrop-blur-sm"
             onClick={() => !isDeletingAccount && setIsDeleteModalOpen(false)}
           />
-          <div className="relative z-10 w-full max-w-md rounded-2xl bg-white border border-slate-200 p-6 shadow-2xl space-y-4">
+          <div className="relative z-10 w-full max-w-md rounded-3xl bg-white border border-sand p-6 shadow-warmCard space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-600">
@@ -679,11 +679,11 @@ export function SettingsView({
                 <div>
                   <h3
                     id="delete-account-modal-title"
-                    className="text-base font-bold text-slate-900"
+                    className="font-display text-base text-espresso"
                   >
                     ¿Eliminar tu cuenta?
                   </h3>
-                  <p className="mt-1 text-xs text-slate-600 leading-relaxed">
+                  <p className="mt-1 text-xs text-cocoa leading-relaxed">
                     Se eliminará tu usuario (<strong>{user.email}</strong>) junto con
                     todas tus tareas y horarios programados en cascada. Esta acción
                     es permanente.
@@ -694,7 +694,7 @@ export function SettingsView({
                 type="button"
                 disabled={isDeletingAccount}
                 onClick={() => setIsDeleteModalOpen(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                className="h-8 w-8 rounded-full bg-creamTrack flex items-center justify-center text-espresso hover:bg-solar hover:text-white transition-colors"
                 aria-label="Cerrar confirmación"
               >
                 <X className="h-4 w-4" />
@@ -706,7 +706,7 @@ export function SettingsView({
                 type="button"
                 disabled={isDeletingAccount}
                 onClick={() => setIsDeleteModalOpen(false)}
-                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                className="rounded-full border border-sand bg-white px-4 py-2 text-xs font-bold text-taupe hover:bg-creamTrack hover:text-espresso"
               >
                 Cancelar
               </button>
@@ -715,7 +715,7 @@ export function SettingsView({
                 disabled={isDeletingAccount}
                 onClick={() => void handleConfirmDeleteAccount()}
                 data-testid="confirm-delete-account-btn"
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
+                className="inline-flex items-center justify-center gap-1.5 rounded-full bg-rose-600 px-5 py-2 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-60"
               >
                 {isDeletingAccount && (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />

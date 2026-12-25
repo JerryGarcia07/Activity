@@ -16,6 +16,7 @@ export const registerSchema = z.object({
     .string({ required_error: 'La contraseña es obligatoria.' })
     .min(6, 'La contraseña debe tener al menos 6 caracteres.')
     .max(128, 'La contraseña no puede superar los 128 caracteres.'),
+  rememberMe: z.boolean().optional(),
 });
 
 export const loginSchema = z.object({
@@ -27,6 +28,7 @@ export const loginSchema = z.object({
   password: z
     .string({ required_error: 'La contraseña es obligatoria.' })
     .min(1, 'Ingresa tu contraseña.'),
+  rememberMe: z.boolean().optional(),
 });
 
 export const googleAuthSchema = z.object({
@@ -34,4 +36,5 @@ export const googleAuthSchema = z.object({
     .string({ required_error: 'Falta el token de verificación de Google.' })
     .trim()
     .min(1, 'El token de verificación de Google es inválido.'),
+  rememberMe: z.boolean().optional(),
 });

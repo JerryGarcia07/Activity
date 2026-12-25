@@ -17,14 +17,14 @@ export function ToastContainer({ toasts, onDismiss }: ToastContainerProps) {
       {toasts.map((toast) => (
         <div
           key={toast.id}
-          className={`animate-slide-up pointer-events-auto flex items-center gap-2.5 rounded-2xl border px-3.5 py-2.5 shadow-float backdrop-blur-md ${
+          className={`animate-slide-up pointer-events-auto flex items-center gap-2.5 rounded-2xl border px-3.5 py-2.5 shadow-warmCard backdrop-blur-md ${
             toast.type === 'success'
-              ? 'bg-white/95 border-emerald-200/80 text-slate-800'
+              ? 'bg-espresso text-white border-white/10'
               : 'bg-rose-50/95 border-rose-200 text-rose-900'
           }`}
         >
           {toast.type === 'success' ? (
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emeraldDone text-white">
               <CheckCircle2 className="w-3.5 h-3.5" />
             </span>
           ) : (
@@ -32,13 +32,17 @@ export function ToastContainer({ toasts, onDismiss }: ToastContainerProps) {
               <AlertCircle className="w-3.5 h-3.5" />
             </span>
           )}
-          <span className="text-xs font-medium flex-1 leading-snug">
+          <span className="text-xs font-semibold flex-1 leading-snug">
             {toast.text}
           </span>
           <button
             type="button"
             onClick={() => onDismiss(toast.id)}
-            className="text-slate-400 hover:text-slate-700 p-1 rounded-lg hover:bg-slate-100"
+            className={`p-1 rounded-lg ${
+              toast.type === 'success'
+                ? 'text-white/60 hover:text-white hover:bg-white/10'
+                : 'text-rose-400 hover:text-rose-700 hover:bg-rose-100'
+            }`}
             aria-label="Cerrar notificación"
           >
             <X className="w-3.5 h-3.5" />

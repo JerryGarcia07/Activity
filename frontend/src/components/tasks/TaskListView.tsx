@@ -130,25 +130,25 @@ export function TaskListView({
   return (
     <div className="flex-1 overflow-y-auto p-4 sm:p-6">
       <div className="mx-auto max-w-5xl space-y-5">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-1.5">
             {tabs.map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold whitespace-nowrap shrink-0 transition-all ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold whitespace-nowrap shrink-0 transition-all ${
                   activeTab === tab.id
-                    ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-500/25'
-                    : 'bg-white border border-slate-200/90 text-slate-600 hover:bg-slate-50 shadow-soft'
+                    ? 'bg-solar text-white shadow-warmBtn'
+                    : 'bg-white border border-sand text-taupe hover:bg-peachTint/60 hover:text-espresso shadow-softPanel'
                 }`}
               >
                 <span>{tab.label}</span>
                 <span
                   className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
                     activeTab === tab.id
-                      ? 'bg-white/20 text-white'
-                      : 'bg-slate-100 text-slate-500'
+                      ? 'bg-white/25 text-white'
+                      : 'bg-creamTrack text-taupe'
                   }`}
                 >
                   {tab.count}
@@ -158,13 +158,13 @@ export function TaskListView({
           </div>
 
           <div className="relative w-full md:w-64 shrink-0">
-            <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar tareas..."
-              className="w-full rounded-xl border border-slate-200/90 bg-white pl-9 pr-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 shadow-soft focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 focus:outline-none"
+              className="w-full rounded-xl border border-sand bg-white pl-9 pr-3 py-2 text-xs text-espresso placeholder:text-muted shadow-softPanel focus:border-solar focus:ring-4 focus:ring-solar/15 focus:outline-none"
             />
           </div>
         </div>
@@ -172,12 +172,12 @@ export function TaskListView({
         {/* Vista de programaciones individuales (instancias del calendario) */}
         {isScheduleView ? (
           filteredSchedules.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-10 text-center shadow-soft">
-              <Calendar className="mx-auto h-7 w-7 text-slate-300 mb-2" />
-              <p className="text-sm font-semibold text-slate-700">
+            <div className="rounded-2xl border border-dashed border-sand bg-white p-10 text-center shadow-softPanel">
+              <Calendar className="mx-auto h-7 w-7 text-muted/60 mb-2" />
+              <p className="text-sm font-bold text-espresso">
                 No hay programaciones en esta vista
               </p>
-              <p className="mt-1 text-xs text-slate-400">
+              <p className="mt-1 text-xs text-muted">
                 Arrastra una tarea al calendario o pulsa el botón Programar.
               </p>
             </div>
@@ -195,7 +195,7 @@ export function TaskListView({
                 return (
                   <div
                     key={schedule.id}
-                    className="group flex items-start justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-soft hover:shadow-card hover:border-slate-300/80 transition-all"
+                    className="group flex items-start justify-between gap-3 rounded-2xl border border-sand bg-white p-4 shadow-softPanel hover:shadow-card hover:border-solar/30 transition-all"
                   >
                     <div className="flex items-start gap-3 min-w-0 flex-1">
                       <button
@@ -203,8 +203,8 @@ export function TaskListView({
                         onClick={() => onToggleScheduleStatus(schedule)}
                         className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-all ${
                           isCompleted
-                            ? 'border-emerald-500 bg-emerald-500 text-white'
-                            : 'border-slate-300 bg-white hover:border-indigo-400'
+                            ? 'border-emeraldDone bg-emeraldDone text-white'
+                            : 'border-sand bg-softCream hover:border-solar'
                         }`}
                         aria-label={
                           isCompleted
@@ -222,16 +222,16 @@ export function TaskListView({
                             className="h-2.5 w-2.5 rounded-full shrink-0"
                           />
                           <h3
-                            className={`text-sm font-semibold break-words ${
+                            className={`text-sm font-bold break-words ${
                               isCompleted
-                                ? 'line-through text-slate-400'
-                                : 'text-slate-900'
+                                ? 'line-through text-muted'
+                                : 'text-espresso'
                             }`}
                           >
                             {schedule.title}
                           </h3>
                           {schedule.taskType === 'reusable' && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 border border-indigo-100 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-pinkTint border border-pinkPop/30 px-2 py-0.5 text-[10px] font-bold text-reusablePink">
                               <Repeat2 className="h-3 w-3" />
                               Reutilizable
                             </span>
@@ -239,18 +239,18 @@ export function TaskListView({
                         </div>
 
                         {schedule.description && (
-                          <p className="mt-1 text-xs text-slate-500 break-words">
+                          <p className="mt-1 text-xs text-cocoa break-words">
                             {schedule.description}
                           </p>
                         )}
 
                         <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[11px]">
-                          <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 font-medium text-slate-700">
-                            <Calendar className="h-3 w-3 text-slate-500" />
+                          <span className="inline-flex items-center gap-1 rounded-lg bg-creamTrack px-2 py-1 font-semibold text-taupe">
+                            <Calendar className="h-3 w-3 text-solar" />
                             {formatShortDate(schedule.scheduledDate)}
                           </span>
-                          <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 font-medium text-slate-700 tabular-nums">
-                            <Clock className="h-3 w-3 text-slate-500" />
+                          <span className="inline-flex items-center gap-1 rounded-lg bg-creamTrack px-2 py-1 font-semibold text-taupe tabular-nums">
+                            <Clock className="h-3 w-3 text-solar" />
                             {schedule.startTime}–{schedule.endTime} (
                             {formatDurationLabel(
                               schedule.startTime,
@@ -267,7 +267,7 @@ export function TaskListView({
                         <button
                           type="button"
                           onClick={() => onEditSchedule(schedule, parentTask)}
-                          className="rounded-xl p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                          className="rounded-xl p-2 text-muted hover:bg-peachTint hover:text-espresso"
                           title="Editar programación"
                           aria-label={`Editar programación de ${schedule.title}`}
                         >
@@ -277,7 +277,7 @@ export function TaskListView({
                       <button
                         type="button"
                         onClick={() => onDeleteSchedule(schedule)}
-                        className="rounded-xl p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                        className="rounded-xl p-2 text-muted hover:bg-rose-50 hover:text-rose-600"
                         title="Eliminar programación"
                         aria-label={`Eliminar programación de ${schedule.title}`}
                       >
@@ -290,17 +290,17 @@ export function TaskListView({
             </div>
           )
         ) : filteredTasks.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-10 text-center shadow-soft">
-            <p className="text-sm font-semibold text-slate-700">
+          <div className="rounded-2xl border border-dashed border-sand bg-white p-10 text-center shadow-softPanel">
+            <p className="text-sm font-bold text-espresso">
               No hay tareas en esta vista
             </p>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-muted">
               Crea una nueva tarea única o reutilizable para organizar tu semana.
             </p>
             <button
               type="button"
               onClick={onOpenNewTask}
-              className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm shadow-indigo-500/25 hover:bg-indigo-700"
+              className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-solar px-5 py-2 text-xs font-bold text-white shadow-warmBtn hover:bg-solarDark"
             >
               <Plus className="h-3.5 w-3.5" />
               Crear tarea
@@ -325,7 +325,7 @@ export function TaskListView({
               return (
                 <div
                   key={task.id}
-                  className="group rounded-2xl border border-slate-200/80 bg-white p-4 shadow-soft hover:shadow-card hover:border-slate-300/80 transition-all"
+                  className="group rounded-2xl border border-sand bg-white p-4 shadow-softPanel hover:shadow-card hover:border-solar/30 transition-all"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-start gap-3 min-w-0 flex-1">
@@ -335,8 +335,8 @@ export function TaskListView({
                           onClick={() => onToggleTaskStatus(task)}
                           className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-all ${
                             isSingleCompleted
-                              ? 'border-emerald-500 bg-emerald-500 text-white'
-                              : 'border-slate-300 bg-white hover:border-indigo-400'
+                              ? 'border-emeraldDone bg-emeraldDone text-white'
+                              : 'border-sand bg-softCream hover:border-solar'
                           }`}
                           aria-label={
                             isSingleCompleted
@@ -349,7 +349,7 @@ export function TaskListView({
                           )}
                         </button>
                       ) : (
-                        <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-indigo-50 text-indigo-600 ring-1 ring-indigo-200/70">
+                        <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-pinkTint text-reusablePink ring-1 ring-pinkPop/30">
                           <Repeat2 className="h-3.5 w-3.5" />
                         </span>
                       )}
@@ -361,28 +361,28 @@ export function TaskListView({
                             className="h-2.5 w-2.5 rounded-full shrink-0"
                           />
                           <h3
-                            className={`text-sm font-semibold break-words ${
+                            className={`text-sm font-bold break-words ${
                               isSingleCompleted
-                                ? 'line-through text-slate-400'
-                                : 'text-slate-900'
+                                ? 'line-through text-muted'
+                                : 'text-espresso'
                             }`}
                           >
                             {task.title}
                           </h3>
                           {isReusable ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 border border-indigo-100 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-pinkTint border border-pinkPop/30 px-2 py-0.5 text-[10px] font-bold text-reusablePink">
                               Reutilizable · {task.schedules.length}
                             </span>
                           ) : task.schedules.length === 0 &&
                             !isSingleCompleted ? (
-                            <span className="inline-flex items-center rounded-full bg-amber-50 border border-amber-200/70 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
+                            <span className="inline-flex items-center rounded-full bg-peachTint border border-apricot/60 px-2 py-0.5 text-[10px] font-bold text-espresso">
                               Sin horario
                             </span>
                           ) : null}
                         </div>
 
                         {task.description && (
-                          <p className="mt-1 text-xs text-slate-500 leading-relaxed break-words">
+                          <p className="mt-1 text-xs text-cocoa leading-relaxed break-words">
                             {task.description}
                           </p>
                         )}
@@ -394,10 +394,10 @@ export function TaskListView({
                                 key={s.id}
                                 type="button"
                                 onClick={() => onEditSchedule(s, task)}
-                                className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-medium tabular-nums transition-all ${
+                                className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-semibold tabular-nums transition-all ${
                                   s.status === 'completed'
-                                    ? 'bg-emerald-50/70 border-emerald-200/80 text-emerald-700 line-through'
-                                    : 'bg-slate-50 border-slate-200/80 text-slate-700 hover:bg-indigo-50 hover:border-indigo-200 hover:text-indigo-800'
+                                    ? 'bg-emerald-50 border-emerald-200 text-emerald-700 line-through'
+                                    : 'bg-creamTrack border-sand text-taupe hover:bg-peachTint hover:border-solar/30 hover:text-espresso'
                                 }`}
                                 title="Clic para editar esta programación"
                               >
@@ -408,7 +408,7 @@ export function TaskListView({
                                   {s.startTime}–{s.endTime}
                                 </span>
                                 {s.status === 'completed' && (
-                                  <Check className="h-3 w-3 text-emerald-600" />
+                                  <Check className="h-3 w-3 text-emeraldDone" />
                                 )}
                               </button>
                             ))}
@@ -421,7 +421,7 @@ export function TaskListView({
                       <button
                         type="button"
                         onClick={() => onScheduleTask(task)}
-                        className="rounded-xl p-2 text-indigo-600 bg-indigo-50/70 hover:bg-indigo-100"
+                        className="rounded-xl p-2 text-solar bg-peachTint/70 hover:bg-peachTint"
                         title={
                           isReusable
                             ? 'Agregar nueva programación'
@@ -434,7 +434,7 @@ export function TaskListView({
                       <button
                         type="button"
                         onClick={() => onEditTask(task)}
-                        className="rounded-xl p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                        className="rounded-xl p-2 text-muted hover:bg-peachTint hover:text-espresso"
                         title={
                           isReusable
                             ? 'Editar tarea original'
@@ -447,7 +447,7 @@ export function TaskListView({
                       <button
                         type="button"
                         onClick={() => onDeleteTask(task)}
-                        className="rounded-xl p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                        className="rounded-xl p-2 text-muted hover:bg-rose-50 hover:text-rose-600"
                         title="Eliminar tarea"
                         aria-label={`Eliminar ${task.title}`}
                       >

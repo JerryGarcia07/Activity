@@ -2,12 +2,27 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --bg-cream: #fff6eb;
+  --surface-cream: #fffdf9;
+  --solar-orange: #ff5a26;
+  --solar-hover: #e64817;
+  --pink-pop: #ff74a4;
+  --apricot: #ffb26b;
+  --espresso: #1f1612;
+  --cocoa: #6b5b53;
+  --sand: #eedcc9;
+  --success: #16a34a;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
   }
 
   body {
+    background-color: var(--bg-cream);
+    color: var(--espresso);
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     -webkit-tap-highlight-color: transparent;
   }
@@ -25,23 +40,24 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Scrollbar refinado y discreto */
+/* Scrollbar refinado y cálido */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
 }
 
 ::-webkit-scrollbar-track {
-  background: transparent;
+  background: #fff6eb;
+  border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.45);
+  background: #e2cbb4;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 116, 139, 0.65);
+  background: #d1b295;
 }
 
 @keyframes confetti-pop {
@@ -59,15 +75,15 @@
   animation: confetti-pop 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-/* Patrón sutil de líneas diagonales para días cerrados / pasados */
+/* Patrón diagonal cálido en tonos arena para días cerrados / pasados */
 .bg-closed-pattern {
-  background-color: rgba(226, 232, 240, 0.88);
+  background-color: #f7eee4;
   background-image: repeating-linear-gradient(
     -45deg,
-    transparent,
-    transparent 8px,
-    rgba(148, 163, 184, 0.16) 8px,
-    rgba(148, 163, 184, 0.16) 11px
+    #f7eee4,
+    #f7eee4 7px,
+    #efe3d5 7px,
+    #efe3d5 14px
   );
 }
 
@@ -115,6 +131,143 @@
 
 .animate-overlay-exit {
   animation: overlay-exit 240ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+/* =========================================================
+   Estilos exclusivos de la Landing Page pública (sin afectar páginas internas)
+========================================================= */
+.landing-striped-closed {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #f7ede2,
+    #f7ede2 8px,
+    #fff6eb 8px,
+    #fff6eb 16px
+  );
+}
+
+@keyframes landing-float-slow {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(4deg);
+  }
+}
+
+@keyframes landing-spin-slow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.landing-animate-float {
+  animation: landing-float-slow 6s ease-in-out infinite;
+}
+
+.landing-animate-spin-slow {
+  animation: landing-spin-slow 24s linear infinite;
+}
+
+.landing-reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.landing-reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.landing-task-card {
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    opacity 0.2s ease;
+}
+
+.landing-task-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px -6px rgba(42, 27, 24, 0.2);
+}
+
+.landing-task-card:active {
+  transform: scale(0.98);
+}
+
+.landing-confetti-piece {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  pointer-events: none;
+  animation: landing-confetti-fall 1.1s ease-out forwards;
+}
+
+@keyframes landing-confetti-fall {
+  0% {
+    transform: translate(0, 0) rotate(0deg) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--tx, 0px), var(--ty, -120px)) rotate(360deg) scale(0.4);
+    opacity: 0;
+  }
+}
+
+/* Menú desplegable móvil de la Landing Page (sin salto de layout, GPU-first) */
+.landing-mobile-menu {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: translate3d(0, -16px, 0);
+  pointer-events: none;
+  transition:
+    grid-template-rows 180ms cubic-bezier(0.4, 0, 1, 1),
+    opacity 160ms cubic-bezier(0.4, 0, 1, 1),
+    transform 180ms cubic-bezier(0.4, 0, 1, 1);
+  will-change: transform, opacity;
+}
+
+.landing-mobile-menu.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  pointer-events: auto;
+  transition:
+    grid-template-rows 320ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 260ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.landing-mobile-item {
+  opacity: 0;
+  transform: translate3d(0, -10px, 0);
+  transition:
+    opacity 130ms cubic-bezier(0.4, 0, 1, 1),
+    transform 130ms cubic-bezier(0.4, 0, 1, 1),
+    color 150ms ease,
+    background-color 150ms ease;
+  transition-delay: 0ms;
+  will-change: transform, opacity;
+}
+
+.landing-mobile-menu.is-open .landing-mobile-item {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition:
+    opacity 260ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 150ms ease,
+    background-color 150ms ease;
+  transition-delay: var(--stagger, 0ms);
 }
 
 /* Respetar preferencia del sistema para reducir movimiento */

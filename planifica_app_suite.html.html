@@ -1,0 +1,1189 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Planifica — Autenticación y Planificador Semanal</title>
+
+  <!-- Google Fonts: Archivo Black, Caveat, Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Caveat:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: '#FFF6EB',
+            softCream: '#FFFBF5',
+            creamTrack: '#FFF2E3',
+            peachTint: '#FFECD9',
+            pinkTint: '#FFE6EF',
+            solar: '#FF5A26',
+            solarHover: '#E54816',
+            pinkPop: '#FF74A4',
+            apricot: '#FFB26B',
+            espresso: '#1F1612',
+            taupe: '#6E5A50',
+            muted: '#9A8478',
+            sand: '#EEDCC9',
+            sandLight: '#F4E7D8',
+            emeraldDone: '#189A6E',
+            reusablePink: '#E84D8A',
+          },
+          fontFamily: {
+            display: ['"Archivo Black"', 'sans-serif'],
+            script: ['"Caveat"', 'cursive'],
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+          },
+          boxShadow: {
+            warmCard: '0 20px 50px -15px rgba(255, 90, 38, 0.14), 0 4px 16px -4px rgba(31, 22, 18, 0.05)',
+            warmBtn: '0 10px 24px -6px rgba(255, 90, 38, 0.42)',
+            softPanel: '0 6px 24px -8px rgba(31, 22, 18, 0.06)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #FFF6EB;
+      color: #1F1612;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    /* Rayado cálido para días cerrados (Lun-Jue) */
+    .closed-day-hatch {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        #F7EEE4,
+        #F7EEE4 7px,
+        #EFE3D5 7px,
+        #EFE3D5 14px
+      );
+    }
+
+    /* Scrollbar sutil y cálida para el calendario */
+    .warm-scroll::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    .warm-scroll::-webkit-scrollbar-track {
+      background: #FFF6EB;
+      border-radius: 999px;
+    }
+    .warm-scroll::-webkit-scrollbar-thumb {
+      background: #E2CBB4;
+      border-radius: 999px;
+    }
+    .warm-scroll::-webkit-scrollbar-thumb:hover {
+      background: #D1B295;
+    }
+
+    /* Animaciones suaves */
+    @keyframes floatSoft {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-6px) rotate(5deg); }
+    }
+    .animate-float-soft {
+      animation: floatSoft 7s ease-in-out infinite;
+    }
+
+    /* Resaltado de ranuras disponibles al pasar el cursor */
+    .open-slot {
+      transition: background-color 0.15s ease;
+    }
+    .open-slot:hover {
+      background-color: rgba(255, 90, 38, 0.06);
+    }
+
+    /* Transición de bloques de tareas */
+    .calendar-task {
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .calendar-task:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 18px -6px rgba(31, 22, 18, 0.22);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-pinkPop/30 selection:text-espresso">
+
+  <!-- =====================================================================
+       VISTA 1 & 2: AUTENTICACIÓN (INICIAR SESIÓN & CREAR CUENTA)
+  ====================================================================== -->
+  <section id="authView" class="relative min-h-screen flex flex-col justify-between px-4 py-8 sm:px-6 lg:px-8 overflow-hidden">
+    <!-- Blobs orgánicos cálidos de fondo -->
+    <div class="pointer-events-none fixed -top-28 -left-24 w-96 h-96 rounded-full bg-peachTint/90 blur-3xl -z-10"></div>
+    <div class="pointer-events-none fixed -bottom-24 -right-24 w-[420px] h-[420px] rounded-full bg-pinkTint/90 blur-3xl -z-10"></div>
+
+    <!-- Acentos vectoriales starburst (8 puntas) sutiles en esquinas -->
+    <svg class="pointer-events-none hidden sm:block fixed top-16 right-16 w-12 h-12 text-pinkPop/65 animate-float-soft -z-10" viewBox="0 0 100 100" fill="currentColor">
+      <path d="M44 4h12v32l23-23 8 8-23 23h32v12H64l23 23-8 8-23-23v32H44V64L21 87l-8-8 23-23H4V44h32L13 21l8-8 23 23V4z" />
+    </svg>
+    <svg class="pointer-events-none hidden sm:block fixed bottom-24 left-14 w-9 h-9 text-solar/50 animate-float-soft -z-10" style="animation-delay: -3s;" viewBox="0 0 100 100" fill="currentColor">
+      <path d="M44 4h12v32l23-23 8 8-23 23h32v12H64l23 23-8 8-23-23v32H44V64L21 87l-8-8 23-23H4V44h32L13 21l8-8 23 23V4z" />
+    </svg>
+
+    <!-- Contenedor central -->
+    <div class="w-full max-w-[440px] mx-auto my-auto pb-16">
+      <!-- Enlace Volver al inicio -->
+      <div class="mb-6">
+        <button type="button" onclick="showToast('Volviendo a la landing page de Planifica...')" class="inline-flex items-center gap-2 text-sm font-semibold text-taupe hover:text-solar transition-colors group">
+          <svg class="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m6-6-6 6 6 6" />
+          </svg>
+          <span>Volver al inicio</span>
+        </button>
+      </div>
+
+      <!-- Cabecera de marca centrada -->
+      <div class="text-center mb-7">
+        <div class="w-14 h-14 mx-auto rounded-[18px] bg-gradient-to-br from-solar to-pinkPop text-white flex items-center justify-center shadow-warmBtn mb-4">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <rect x="3" y="4" width="18" height="18" rx="4" />
+            <path d="M16 2v4M8 2v4M3 10h18" stroke-linecap="round" />
+            <path d="M9 15l2 2 4-4" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <h1 class="font-display text-3xl text-espresso tracking-tight">Planifica</h1>
+        <p class="text-taupe text-[15px] mt-1 font-medium">
+          Organiza tu semana con
+          <span class="font-script text-2xl text-solar font-bold align-baseline ml-0.5">claridad y enfoque</span>
+        </p>
+      </div>
+
+      <!-- Tarjeta blanca elevada -->
+      <div class="bg-white rounded-3xl border border-sand shadow-warmCard p-6 sm:p-8">
+        <!-- Toggle segmentado -->
+        <div class="grid grid-cols-2 p-1.5 rounded-2xl bg-creamTrack border border-sandLight mb-6">
+          <button type="button" id="tabLoginBtn" onclick="setAuthMode('login')" class="py-2.5 text-sm font-bold rounded-xl transition-all">
+            Iniciar sesión
+          </button>
+          <button type="button" id="tabRegisterBtn" onclick="setAuthMode('register')" class="py-2.5 text-sm font-bold rounded-xl transition-all">
+            Crear cuenta
+          </button>
+        </div>
+
+        <!-- Formulario -->
+        <form id="authForm" class="space-y-4">
+          <!-- Nombre completo (solo visible en Crear cuenta) -->
+          <div id="nameFieldWrapper" class="hidden">
+            <label for="authName" class="block text-xs font-bold text-espresso mb-1.5">Nombre completo</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-muted pointer-events-none">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg>
+              </span>
+              <input id="authName" type="text" placeholder="Ej. Ana Torres" class="w-full pl-10 pr-4 py-3 rounded-xl bg-softCream border border-sand text-sm text-espresso placeholder:text-muted focus:outline-none focus:border-solar focus:ring-4 focus:ring-solar/15 transition-all" />
+            </div>
+          </div>
+
+          <!-- Correo electrónico -->
+          <div>
+            <label for="authEmail" class="block text-xs font-bold text-espresso mb-1.5">Correo electrónico</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-muted pointer-events-none">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <rect x="2" y="4" width="20" height="16" rx="3" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="m22 7-10 6L2 7" />
+                </svg>
+              </span>
+              <input id="authEmail" type="email" required placeholder="tucorreo@ejemplo.com" class="w-full pl-10 pr-4 py-3 rounded-xl bg-softCream border border-sand text-sm text-espresso placeholder:text-muted focus:outline-none focus:border-solar focus:ring-4 focus:ring-solar/15 transition-all" />
+            </div>
+          </div>
+
+          <!-- Contraseña -->
+          <div>
+            <label for="authPassword" class="block text-xs font-bold text-espresso mb-1.5">Contraseña</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-muted pointer-events-none">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <rect x="3" y="11" width="18" height="11" rx="3" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+              </span>
+              <input id="authPassword" type="password" required minlength="6" placeholder="Mínimo 6 caracteres" class="w-full pl-10 pr-11 py-3 rounded-xl bg-softCream border border-sand text-sm text-espresso placeholder:text-muted focus:outline-none focus:border-solar focus:ring-4 focus:ring-solar/15 transition-all" />
+              <button type="button" id="togglePasswordBtn" onclick="togglePasswordVisibility()" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-muted hover:text-solar transition-colors" aria-label="Mostrar u ocultar contraseña">
+                <svg id="eyeIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Botón principal Solar Orange -->
+          <button type="submit" id="authSubmitBtn" class="w-full py-3.5 rounded-xl bg-solar hover:bg-solarHover text-white font-bold text-sm shadow-warmBtn transition-all hover:-translate-y-0.5 active:translate-y-0 mt-2">
+            Iniciar sesión
+          </button>
+        </form>
+
+        <!-- Divisor -->
+        <div class="relative my-6">
+          <div class="absolute inset-0 flex items-center">
+            <div class="w-full border-t border-sandLight"></div>
+          </div>
+          <div class="relative flex justify-center text-xs">
+            <span class="bg-white px-3 text-muted font-medium">o continúa con</span>
+          </div>
+        </div>
+
+        <!-- Botón Continuar con Google -->
+        <button type="button" onclick="enterDashboard('google')" class="w-full py-3 px-4 rounded-xl bg-white hover:bg-softCream border border-sand text-espresso font-bold text-sm flex items-center justify-center gap-2.5 transition-colors">
+          <svg class="w-5 h-5" viewBox="0 0 24 24">
+            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/>
+            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+          </svg>
+          <span>Continuar con Google</span>
+        </button>
+
+        <!-- Nota de configuración env -->
+        <p class="text-[11px] text-muted text-center mt-2.5 leading-relaxed">
+          Configura <code class="font-mono bg-creamTrack text-taupe px-1.5 py-0.5 rounded">VITE_GOOGLE_CLIENT_ID</code> en <code class="font-mono text-taupe">frontend/.env</code> para activar.
+        </p>
+
+        <!-- Enlace inferior dentro de la tarjeta -->
+        <p id="authBottomPrompt" class="text-center text-xs font-medium text-taupe mt-5">
+          ¿No tienes cuenta?
+          <button type="button" onclick="setAuthMode('register')" class="font-bold text-solar hover:text-solarHover ml-1">Regístrate</button>
+        </p>
+      </div>
+
+      <!-- Nota de privacidad fuera de la tarjeta -->
+      <p class="text-center text-xs text-muted mt-6 font-medium">
+        Tus tareas y horarios son privados y se sincronizan con tu cuenta.
+      </p>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       VISTA 3: MAIN APP DASHBOARD (PLANIFICADOR SEMANAL + LISTA DE TAREAS)
+  ====================================================================== -->
+  <section id="dashboardView" class="hidden min-h-screen lg:h-screen lg:overflow-hidden flex flex-col lg:flex-row bg-cream">
+
+    <!-- =================================================
+         SIDEBAR IZQUIERDO (~240px)
+    ================================================== -->
+    <aside class="w-full lg:w-[244px] shrink-0 bg-softCream border-b lg:border-b-0 lg:border-r border-sand flex flex-col justify-between p-4">
+      <div>
+        <!-- Marca -->
+        <div class="flex items-center justify-between mb-6 px-1">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-solar to-pinkPop text-white flex items-center justify-center shadow-warmBtn shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <rect x="3" y="4" width="18" height="18" rx="4" />
+                <path d="M16 2v4M8 2v4M3 10h18" stroke-linecap="round" />
+                <path d="M9 15l2 2 4-4" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </div>
+            <div>
+              <div class="font-display text-lg text-espresso leading-none">Planifica</div>
+              <div class="text-xs font-medium text-muted mt-0.5">Agenda semanal</div>
+            </div>
+          </div>
+          <!-- Botón móvil para abrir panel derecho -->
+          <button type="button" onclick="toggleMobileRightPanel()" class="lg:hidden px-3 py-1.5 rounded-xl bg-peachTint text-solar text-xs font-bold">
+            Disponibles (<span id="mobileAvailCount">0</span>)
+          </button>
+        </div>
+
+        <!-- Vistas -->
+        <div class="mb-4">
+          <div class="px-2 mb-2 text-[10px] font-extrabold uppercase tracking-widest text-muted">Vistas</div>
+          <nav class="space-y-1.5">
+            <button type="button" id="navPlannerBtn" onclick="setDashboardTab('planner')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-all">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <rect x="3" y="4" width="18" height="18" rx="3" />
+                <path d="M16 2v4M8 2v4M3 10h18" stroke-linecap="round" />
+              </svg>
+              <span>Planificador semanal</span>
+            </button>
+
+            <button type="button" id="navListBtn" onclick="setDashboardTab('list')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-all">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
+              </svg>
+              <span>Lista de tareas</span>
+            </button>
+          </nav>
+        </div>
+      </div>
+
+      <!-- Parte inferior: Resumen General + Perfil -->
+      <div class="space-y-3 mt-4 lg:mt-0">
+        <!-- Tarjeta Resumen General -->
+        <div class="bg-white rounded-2xl border border-sand p-3.5 shadow-softPanel">
+          <div class="text-[10px] font-extrabold uppercase tracking-widest text-muted mb-2.5">Resumen general</div>
+          <div class="space-y-2 text-xs font-semibold">
+            <div class="flex items-center justify-between">
+              <span class="flex items-center gap-2 text-taupe">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                Sin programar
+              </span>
+              <span id="statUnscheduled" class="font-extrabold text-espresso">0</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="flex items-center gap-2 text-taupe">
+                <svg class="w-3.5 h-3.5 text-reusablePink" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M17 2l4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3" />
+                </svg>
+                Reutilizables
+              </span>
+              <span id="statReusable" class="font-extrabold text-reusablePink">0</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="flex items-center gap-2 text-taupe">
+                <svg class="w-3.5 h-3.5 text-solar" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="9" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2" />
+                </svg>
+                Programadas
+              </span>
+              <span id="statScheduled" class="font-extrabold text-solar">0</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="flex items-center gap-2 text-taupe">
+                <svg class="w-3.5 h-3.5 text-emeraldDone" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="9" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="m9 12 2 2 4-4" />
+                </svg>
+                Completadas
+              </span>
+              <span id="statCompleted" class="font-extrabold text-emeraldDone">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tarjeta de Usuario -->
+        <div class="bg-white rounded-2xl border border-sand p-3 shadow-softPanel">
+          <div class="flex items-center gap-2.5 mb-2.5">
+            <div class="w-9 h-9 rounded-full bg-gradient-to-br from-solar to-pinkPop text-white font-extrabold text-xs flex items-center justify-center shrink-0">
+              AT
+            </div>
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-espresso truncate">Ana Test</div>
+              <div class="text-[11px] text-muted truncate">ana_test_auth@exampl...</div>
+            </div>
+          </div>
+          <div class="flex gap-1.5">
+            <button type="button" onclick="showToast('Configuración de cuenta (próximamente)')" class="flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-xl bg-softCream hover:bg-peachTint border border-sand text-xs font-bold text-espresso transition-colors">
+              <svg class="w-3.5 h-3.5 text-taupe" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="3" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+              </svg>
+              <span>Configuración</span>
+            </button>
+            <button type="button" onclick="switchView('login')" title="Cerrar sesión" class="p-1.5 rounded-xl bg-softCream hover:bg-pinkTint border border-sand text-taupe hover:text-reusablePink transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- =================================================
+         ÁREA CENTRAL (PLANIFICADOR O LISTA DE TAREAS)
+    ================================================== -->
+    <main class="flex-1 min-w-0 flex flex-col lg:h-screen lg:overflow-hidden p-4 sm:p-5 gap-4 pb-24 lg:pb-16">
+      <!-- Barra superior -->
+      <header class="flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div>
+          <h1 id="mainAreaTitle" class="font-display text-2xl text-espresso tracking-tight leading-tight">Planificador semanal</h1>
+          <p class="text-xs font-semibold text-taupe mt-0.5">21 – 27 dic 2026</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <!-- Selector de semana -->
+          <div class="inline-flex items-center bg-white border border-sand rounded-xl px-1.5 py-1 shadow-softPanel">
+            <button type="button" onclick="showToast('Semana anterior: 14 – 20 dic 2026')" class="p-1.5 rounded-lg text-taupe hover:bg-cream hover:text-solar transition-colors" aria-label="Semana anterior">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m15 18-6-6 6-6" />
+              </svg>
+            </button>
+            <span class="px-3 text-xs font-bold text-espresso">Semana actual</span>
+            <button type="button" onclick="showToast('Siguiente semana: 28 dic – 3 ene')" class="p-1.5 rounded-lg text-taupe hover:bg-cream hover:text-solar transition-colors" aria-label="Siguiente semana">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Botón + Nueva tarea -->
+          <button type="button" onclick="openNewTaskModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-solar hover:bg-solarHover text-white text-xs sm:text-sm font-bold shadow-warmBtn transition-all hover:-translate-y-0.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14" />
+            </svg>
+            <span>Nueva tarea</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Tarjeta de Progreso Semanal -->
+      <div class="bg-white rounded-2xl border border-sand p-4 shadow-softPanel shrink-0">
+        <div class="flex items-center justify-between gap-2 mb-2.5">
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-peachTint text-solar flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <rect x="3" y="4" width="18" height="18" rx="3" />
+                <path d="M16 2v4M8 2v4M3 10h18" stroke-linecap="round" />
+                <path d="m9 15 2 2 4-4" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
+            <span id="weeklyProgressLabel" class="text-xs sm:text-sm font-bold text-espresso">Progreso semanal: 0 de 0 tareas completadas</span>
+          </div>
+          <span id="weeklyProgressPct" class="text-sm font-extrabold text-solar">0%</span>
+        </div>
+        <div class="w-full h-2.5 rounded-full bg-creamTrack overflow-hidden">
+          <div id="weeklyProgressBar" class="h-full rounded-full bg-gradient-to-r from-solar to-pinkPop transition-all duration-500" style="width: 0%;"></div>
+        </div>
+        <p id="weeklyProgressHint" class="text-xs text-muted mt-2 font-medium">
+          Aún no tienes tareas programadas esta semana. Agrega o arrastra tareas desde "TAREAS DISPONIBLES".
+        </p>
+      </div>
+
+      <!-- CONTENEDOR A: CUADRÍCULA SEMANAL -->
+      <div id="plannerGridContainer" class="flex-1 min-h-[460px] bg-white rounded-2xl border border-sand shadow-softPanel flex flex-col overflow-hidden">
+        <!-- Encabezado de días (sticky dentro del grid) -->
+        <div class="overflow-x-auto flex-1 flex flex-col">
+          <div class="min-w-[680px] flex-1 flex flex-col overflow-hidden">
+            <!-- Fila Header de Días -->
+            <div class="grid grid-cols-[64px_repeat(7,1fr)] border-b border-sand bg-softCream shrink-0">
+              <div class="py-3 text-center text-[10px] font-extrabold uppercase tracking-wider text-muted border-r border-sandLight flex items-center justify-center">
+                Hora
+              </div>
+              <!-- LUN 21 -->
+              <div class="py-2.5 px-1 text-center border-r border-sandLight closed-day-hatch">
+                <div class="flex items-center justify-center gap-1 text-[10px] font-bold text-taupe">
+                  <span>LUN</span>
+                  <span class="px-1.5 py-0.5 rounded-full bg-white/80 border border-sand text-[9px] text-muted">🔒 Cerrado</span>
+                </div>
+                <div class="text-xs font-extrabold text-taupe mt-1">21 <span class="font-medium text-muted">dic</span></div>
+              </div>
+              <!-- MAR 22 -->
+              <div class="py-2.5 px-1 text-center border-r border-sandLight closed-day-hatch">
+                <div class="flex items-center justify-center gap-1 text-[10px] font-bold text-taupe">
+                  <span>MAR</span>
+                  <span class="px-1.5 py-0.5 rounded-full bg-white/80 border border-sand text-[9px] text-muted">🔒 Cerrado</span>
+                </div>
+                <div class="text-xs font-extrabold text-taupe mt-1">22 <span class="font-medium text-muted">dic</span></div>
+              </div>
+              <!-- MIÉ 23 -->
+              <div class="py-2.5 px-1 text-center border-r border-sandLight closed-day-hatch">
+                <div class="flex items-center justify-center gap-1 text-[10px] font-bold text-taupe">
+                  <span>MIÉ</span>
+                  <span class="px-1.5 py-0.5 rounded-full bg-white/80 border border-sand text-[9px] text-muted">🔒 Cerrado</span>
+                </div>
+                <div class="text-xs font-extrabold text-taupe mt-1">23 <span class="font-medium text-muted">dic</span></div>
+              </div>
+              <!-- JUE 24 -->
+              <div class="py-2.5 px-1 text-center border-r border-sandLight closed-day-hatch">
+                <div class="flex items-center justify-center gap-1 text-[10px] font-bold text-taupe">
+                  <span>JUE</span>
+                  <span class="px-1.5 py-0.5 rounded-full bg-white/80 border border-sand text-[9px] text-muted">🔒 Cerrado</span>
+                </div>
+                <div class="text-xs font-extrabold text-taupe mt-1">24 <span class="font-medium text-muted">dic</span></div>
+              </div>
+              <!-- VIE 25 (HOY) -->
+              <div class="py-2 px-1 text-center border-r border-sandLight bg-[#FFF7F0]">
+                <div class="flex items-center justify-center gap-1 text-[10px] font-extrabold text-solar">
+                  <span>VIE</span>
+                  <span class="px-1.5 py-0.5 rounded-full bg-gradient-to-r from-solar to-pinkPop text-white text-[9px] font-extrabold">HOY</span>
+                </div>
+                <div class="flex items-center justify-center gap-1 mt-1">
+                  <span class="w-6 h-6 rounded-full bg-solar text-white text-xs font-extrabold inline-flex items-center justify-center shadow-sm">25</span>
+                  <span class="text-[11px] font-semibold text-solar">dic</span>
+                </div>
+              </div>
+              <!-- SÁB 26 -->
+              <div class="py-2.5 px-1 text-center border-r border-sandLight">
+                <div class="text-[10px] font-bold text-taupe">SÁB</div>
+                <div class="text-xs font-extrabold text-espresso mt-1">26 <span class="font-medium text-muted">dic</span></div>
+              </div>
+              <!-- DOM 27 -->
+              <div class="py-2.5 px-1 text-center">
+                <div class="text-[10px] font-bold text-taupe">DOM</div>
+                <div class="text-xs font-extrabold text-espresso mt-1">27 <span class="font-medium text-muted">dic</span></div>
+              </div>
+            </div>
+
+            <!-- Cuerpo scrollable por horas (00:00 a 23:00) -->
+            <div id="calendarScrollArea" class="flex-1 overflow-y-auto warm-scroll relative">
+              <div id="calendarRows" class="relative">
+                <!-- Generado dinámicamente por JS -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONTENEDOR B: LISTA DE TAREAS (VISTA ALTERNA) -->
+      <div id="taskListContainer" class="hidden flex-1 bg-white rounded-2xl border border-sand shadow-softPanel p-5 overflow-y-auto warm-scroll">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="font-extrabold text-base text-espresso">Todas tus tareas</h2>
+            <p class="text-xs text-muted">Administra tus pendientes únicos, rutinas reutilizables y bloques programados.</p>
+          </div>
+          <button type="button" onclick="openNewTaskModal()" class="px-3.5 py-2 rounded-xl bg-peachTint hover:bg-solar hover:text-white text-solar text-xs font-bold transition-colors">
+            + Agregar
+          </button>
+        </div>
+        <div id="fullTaskListBody" class="space-y-2.5">
+          <!-- Generado por JS -->
+        </div>
+      </div>
+    </main>
+
+    <!-- =================================================
+         SIDEBAR DERECHO: TAREAS DISPONIBLES (~280px)
+    ================================================== -->
+    <aside id="rightSidebar" class="hidden lg:flex w-full lg:w-[284px] shrink-0 bg-softCream border-t lg:border-t-0 lg:border-l border-sand flex-col p-4 overflow-y-auto warm-scroll pb-24 lg:pb-16">
+      <!-- Header -->
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-espresso">Tareas disponibles</h2>
+          <span id="availableCountBadge" class="px-2 py-0.5 rounded-full bg-peachTint text-solar text-[11px] font-extrabold">0</span>
+        </div>
+      </div>
+
+      <!-- Filtros -->
+      <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-creamTrack border border-sandLight mb-5">
+        <button type="button" id="filterAllBtn" onclick="setRightFilter('all')" class="py-1.5 rounded-lg text-xs font-bold transition-all">Todas</button>
+        <button type="button" id="filterUniqueBtn" onclick="setRightFilter('unique')" class="py-1.5 rounded-lg text-xs font-bold transition-all">Únicas</button>
+        <button type="button" id="filterReusableBtn" onclick="setRightFilter('reusable')" class="py-1.5 rounded-lg text-xs font-bold transition-all">Reutilizables</button>
+      </div>
+
+      <!-- Sección REUTILIZABLES -->
+      <div id="reusableSection" class="mb-6">
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-reusablePink">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 2l4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3" />
+            </svg>
+            Reutilizables
+          </span>
+          <span id="reusableListCount" class="text-[11px] font-bold text-muted">0</span>
+        </div>
+        <div id="reusableListContainer" class="space-y-2">
+          <!-- Renderizado por JS -->
+        </div>
+      </div>
+
+      <!-- Sección PENDIENTES ÚNICAS -->
+      <div id="uniqueSection">
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-espresso">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+            Pendientes únicas
+          </span>
+          <span id="uniqueListCount" class="text-[11px] font-bold text-muted">0</span>
+        </div>
+        <div id="uniqueListContainer" class="space-y-2">
+          <!-- Renderizado por JS -->
+        </div>
+      </div>
+    </aside>
+  </section>
+
+  <!-- =====================================================================
+       MODAL: + NUEVA TAREA
+  ====================================================================== -->
+  <div id="newTaskModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso/45 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 border border-sand shadow-warmCard">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-display text-xl text-espresso">Nueva tarea</h3>
+        <button type="button" onclick="closeNewTaskModal()" class="w-8 h-8 rounded-full bg-creamTrack hover:bg-solar hover:text-white text-espresso font-bold flex items-center justify-center transition-colors">✕</button>
+      </div>
+
+      <form id="newTaskForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-espresso mb-1.5">Nombre de la tarea</label>
+          <input id="taskTitle" type="text" required placeholder="Ej. Trabajar, Ejercicio, Leer..." class="w-full px-3.5 py-2.5 rounded-xl bg-softCream border border-sand text-sm text-espresso focus:outline-none focus:border-solar focus:ring-4 focus:ring-solar/15" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-espresso mb-1.5">Tipo</label>
+            <select id="taskType" class="w-full px-3 py-2.5 rounded-xl bg-softCream border border-sand text-sm font-medium text-espresso focus:outline-none focus:border-solar">
+              <option value="unique">Única</option>
+              <option value="reusable">Reutilizable</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-espresso mb-1.5">Color</label>
+            <div class="flex items-center gap-2 pt-1.5" id="colorSwatches">
+              <button type="button" data-color="#FF5A26" onclick="selectTaskColor('#FF5A26')" class="swatch w-7 h-7 rounded-full bg-solar ring-2 ring-offset-2 ring-espresso"></button>
+              <button type="button" data-color="#FF74A4" onclick="selectTaskColor('#FF74A4')" class="swatch w-7 h-7 rounded-full bg-pinkPop"></button>
+              <button type="button" data-color="#FFB26B" onclick="selectTaskColor('#FFB26B')" class="swatch w-7 h-7 rounded-full bg-apricot"></button>
+              <button type="button" data-color="#189A6E" onclick="selectTaskColor('#189A6E')" class="swatch w-7 h-7 rounded-full bg-emeraldDone"></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Programar ahora -->
+        <div class="p-3.5 rounded-2xl bg-softCream border border-sandLight space-y-3">
+          <label class="flex items-center gap-2.5 cursor-pointer">
+            <input id="scheduleNowCheck" type="checkbox" class="w-4 h-4 accent-solar rounded" onchange="toggleScheduleFields()" />
+            <span class="text-xs font-bold text-espresso">Programar directamente en el calendario</span>
+          </label>
+          <div id="scheduleFields" class="hidden grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-taupe mb-1">Día disponible</label>
+              <select id="taskDay" class="w-full px-2.5 py-2 rounded-xl bg-white border border-sand text-xs font-semibold text-espresso">
+                <option value="VIE">Viernes 25 (Hoy)</option>
+                <option value="SAB">Sábado 26</option>
+                <option value="DOM">Domingo 27</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-taupe mb-1">Hora</label>
+              <select id="taskHour" class="w-full px-2.5 py-2 rounded-xl bg-white border border-sand text-xs font-semibold text-espresso">
+                <option value="8">08:00 – 09:00</option>
+                <option value="9">09:00 – 10:00</option>
+                <option value="10">10:00 – 11:00</option>
+                <option value="11" selected>11:00 – 12:00</option>
+                <option value="12">12:00 – 13:00</option>
+                <option value="14">14:00 – 15:00</option>
+                <option value="16">16:00 – 17:00</option>
+                <option value="18">18:00 – 19:00</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-solar hover:bg-solarHover text-white font-bold text-sm shadow-warmBtn transition-colors">
+          Guardar tarea
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       BARRA FLOTANTE DISCRETA PARA REVISIÓN DE VISTAS
+  ====================================================================== -->
+  <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 max-w-[95vw]">
+    <div class="flex items-center gap-1 p-1.5 rounded-full bg-espresso/95 text-white shadow-2xl border border-white/10 backdrop-blur-md">
+      <button type="button" id="swLogin" onclick="switchView('login')" class="px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap">
+        Iniciar sesión
+      </button>
+      <button type="button" id="swRegister" onclick="switchView('register')" class="px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap">
+        Crear cuenta
+      </button>
+      <button type="button" id="swDashboard" onclick="switchView('dashboard')" class="px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap">
+        App: Planificador
+      </button>
+      <div id="demoDataDivider" class="hidden w-px h-4 bg-white/20 mx-0.5"></div>
+      <button type="button" id="demoDataBtn" onclick="toggleSampleData()" class="hidden px-3 py-1.5 rounded-full text-xs font-bold bg-pinkPop/25 hover:bg-pinkPop/40 text-pinkTint transition-all whitespace-nowrap">
+        Cargar ejemplo
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast de notificaciones suaves (sin alert) -->
+  <div id="toast" class="fixed top-5 right-5 z-50 hidden px-4 py-2.5 rounded-2xl bg-espresso text-white text-xs font-bold shadow-xl border border-white/10"></div>
+
+  <!-- =====================================================================
+       LÓGICA JAVASCRIPT
+  ====================================================================== -->
+  <script>
+    // Estado global
+    let currentView = 'dashboard'; // 'login' | 'register' | 'dashboard'
+    let dashboardTab = 'planner';  // 'planner' | 'list'
+    let rightFilter = 'all';       // 'all' | 'unique' | 'reusable'
+    let selectedColor = '#FF5A26';
+    let sampleLoaded = false;
+
+    // Lista de tareas (inicia vacía para coincidir con la captura del usuario)
+    let tasks = [];
+
+    const sampleTasks = [
+      { id: 101, title: 'Diseño de landing', type: 'unique', scheduled: true, day: 'VIE', hour: 9, done: true, color: '#FF5A26' },
+      { id: 102, title: 'Revisar pendientes', type: 'reusable', scheduled: true, day: 'VIE', hour: 11, done: false, color: '#FF74A4' },
+      { id: 103, title: 'Ejercicio 45 min', type: 'reusable', scheduled: true, day: 'SAB', hour: 10, done: false, color: '#189A6E' },
+      { id: 104, title: 'Lectura semanal', type: 'unique', scheduled: true, day: 'DOM', hour: 11, done: false, color: '#FFB26B' },
+      { id: 105, title: 'Trabajar en proyecto', type: 'reusable', scheduled: false, day: null, hour: null, done: false, color: '#FF74A4' },
+      { id: 106, title: 'Comprar café', type: 'unique', scheduled: false, day: null, hour: null, done: false, color: '#FF5A26' },
+    ];
+
+    // Cambiar entre vistas principales
+    function switchView(view) {
+      currentView = view;
+      const authEl = document.getElementById('authView');
+      const dashEl = document.getElementById('dashboardView');
+      const demoBtn = document.getElementById('demoDataBtn');
+      const demoDiv = document.getElementById('demoDataDivider');
+
+      if (view === 'dashboard') {
+        authEl.classList.add('hidden');
+        dashEl.classList.remove('hidden');
+        demoBtn.classList.remove('hidden');
+        demoDiv.classList.remove('hidden');
+        renderAllDashboard();
+        // Scroll suave hacia las 07:00 para que la línea de las 11:12 se vea de inmediato
+        setTimeout(() => {
+          const scrollArea = document.getElementById('calendarScrollArea');
+          if (scrollArea) scrollArea.scrollTop = 7 * 52;
+        }, 40);
+      } else {
+        dashEl.classList.add('hidden');
+        authEl.classList.remove('hidden');
+        demoBtn.classList.add('hidden');
+        demoDiv.classList.add('hidden');
+        setAuthMode(view);
+      }
+
+      updateSwitcherUI();
+    }
+
+    function updateSwitcherUI() {
+      const map = {
+        login: 'swLogin',
+        register: 'swRegister',
+        dashboard: 'swDashboard',
+      };
+      Object.entries(map).forEach(([key, id]) => {
+        const el = document.getElementById(id);
+        if (key === currentView) {
+          el.className = 'px-3.5 py-1.5 rounded-full text-xs font-bold bg-solar text-white shadow-sm transition-all whitespace-nowrap';
+        } else {
+          el.className = 'px-3.5 py-1.5 rounded-full text-xs font-bold text-white/75 hover:text-white transition-all whitespace-nowrap';
+        }
+      });
+    }
+
+    // Modo Login / Registro dentro de Auth
+    function setAuthMode(mode) {
+      currentView = mode;
+      const isRegister = mode === 'register';
+      const tabLogin = document.getElementById('tabLoginBtn');
+      const tabRegister = document.getElementById('tabRegisterBtn');
+      const nameWrap = document.getElementById('nameFieldWrapper');
+      const nameInput = document.getElementById('authName');
+      const submitBtn = document.getElementById('authSubmitBtn');
+      const bottomPrompt = document.getElementById('authBottomPrompt');
+
+      if (isRegister) {
+        tabRegister.className = 'py-2.5 text-sm font-bold rounded-xl bg-white text-espresso shadow-sm border border-solar/40 transition-all';
+        tabLogin.className = 'py-2.5 text-sm font-semibold rounded-xl text-taupe hover:text-espresso transition-all';
+        nameWrap.classList.remove('hidden');
+        nameInput.required = true;
+        submitBtn.textContent = 'Crear cuenta';
+        bottomPrompt.innerHTML = '¿Ya tienes una cuenta? <button type="button" onclick="setAuthMode(\'login\')" class="font-bold text-solar hover:text-solarHover ml-1">Inicia sesión</button>';
+      } else {
+        tabLogin.className = 'py-2.5 text-sm font-bold rounded-xl bg-white text-espresso shadow-sm border border-solar/40 transition-all';
+        tabRegister.className = 'py-2.5 text-sm font-semibold rounded-xl text-taupe hover:text-espresso transition-all';
+        nameWrap.classList.add('hidden');
+        nameInput.required = false;
+        submitBtn.textContent = 'Iniciar sesión';
+        bottomPrompt.innerHTML = '¿No tienes cuenta? <button type="button" onclick="setAuthMode(\'register\')" class="font-bold text-solar hover:text-solarHover ml-1">Regístrate</button>';
+      }
+      updateSwitcherUI();
+    }
+
+    // Mostrar/ocultar contraseña
+    function togglePasswordVisibility() {
+      const input = document.getElementById('authPassword');
+      input.type = input.type === 'password' ? 'text' : 'password';
+    }
+
+    // Enviar Auth -> Ir al Dashboard
+    document.getElementById('authForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      enterDashboard(currentView);
+    });
+
+    function enterDashboard(source) {
+      showToast(source === 'register' ? '¡Cuenta creada! Bienvenida a Planifica.' : 'Sesión iniciada correctamente.');
+      switchView('dashboard');
+    }
+
+    // Cambiar pestaña en Sidebar izquierdo (Planificador / Lista de tareas)
+    function setDashboardTab(tab) {
+      dashboardTab = tab;
+      const plannerBtn = document.getElementById('navPlannerBtn');
+      const listBtn = document.getElementById('navListBtn');
+      const gridEl = document.getElementById('plannerGridContainer');
+      const listEl = document.getElementById('taskListContainer');
+      const titleEl = document.getElementById('mainAreaTitle');
+
+      if (tab === 'planner') {
+        plannerBtn.className = 'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold bg-solar text-white shadow-warmBtn transition-all';
+        listBtn.className = 'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-taupe hover:bg-peachTint/60 hover:text-espresso transition-all';
+        gridEl.classList.remove('hidden');
+        listEl.classList.add('hidden');
+        titleEl.textContent = 'Planificador semanal';
+      } else {
+        listBtn.className = 'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold bg-solar text-white shadow-warmBtn transition-all';
+        plannerBtn.className = 'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-taupe hover:bg-peachTint/60 hover:text-espresso transition-all';
+        gridEl.classList.add('hidden');
+        listEl.classList.remove('hidden');
+        titleEl.textContent = 'Lista de tareas';
+      }
+      renderFullTaskList();
+    }
+
+    // Filtro del panel derecho
+    function setRightFilter(filter) {
+      rightFilter = filter;
+      const btns = { all: 'filterAllBtn', unique: 'filterUniqueBtn', reusable: 'filterReusableBtn' };
+      Object.entries(btns).forEach(([key, id]) => {
+        const el = document.getElementById(id);
+        if (key === filter) {
+          el.className = 'py-1.5 rounded-lg text-xs font-bold bg-solar text-white shadow-sm transition-all';
+        } else {
+          el.className = 'py-1.5 rounded-lg text-xs font-semibold text-taupe hover:text-espresso transition-all';
+        }
+      });
+
+      document.getElementById('reusableSection').classList.toggle('hidden', filter === 'unique');
+      document.getElementById('uniqueSection').classList.toggle('hidden', filter === 'reusable');
+    }
+
+    // Cargar o limpiar datos de ejemplo
+    function toggleSampleData() {
+      sampleLoaded = !sampleLoaded;
+      const btn = document.getElementById('demoDataBtn');
+      if (sampleLoaded) {
+        tasks = sampleTasks.map(t => ({ ...t }));
+        btn.textContent = 'Estado vacío';
+        showToast('Tareas de ejemplo cargadas');
+      } else {
+        tasks = [];
+        btn.textContent = 'Cargar ejemplo';
+        showToast('Vista restaurada a estado vacío');
+      }
+      renderAllDashboard();
+    }
+
+    // Renderizar todo el Dashboard
+    function renderAllDashboard() {
+      renderCalendarGrid();
+      renderRightSidebar();
+      renderStatsAndProgress();
+      renderFullTaskList();
+    }
+
+    // Renderizar filas del calendario (00:00 a 23:00)
+    function renderCalendarGrid() {
+      const container = document.getElementById('calendarRows');
+      container.innerHTML = '';
+      const openDays = ['VIE', 'SAB', 'DOM'];
+
+      for (let hour = 0; hour < 24; hour++) {
+        const hourLabel = `${String(hour).padStart(2, '0')}:00`;
+        const row = document.createElement('div');
+        row.className = 'grid grid-cols-[64px_repeat(7,1fr)] border-b border-sandLight/80 h-[52px] relative';
+
+        // Columna Hora
+        const timeCell = document.createElement('div');
+        timeCell.className = 'text-[11px] font-semibold text-muted flex items-start justify-center pt-1.5 border-r border-sandLight bg-softCream/40';
+        timeCell.textContent = hourLabel;
+        row.appendChild(timeCell);
+
+        // 4 días cerrados (Lun, Mar, Mié, Jue)
+        for (let c = 0; c < 4; c++) {
+          const closedCell = document.createElement('div');
+          closedCell.className = 'closed-day-hatch border-r border-sandLight/70';
+          row.appendChild(closedCell);
+        }
+
+        // 3 días abiertos (Vie, Sáb, Dom)
+        openDays.forEach((day, idx) => {
+          const cell = document.createElement('div');
+          const isToday = day === 'VIE';
+          cell.className = `open-slot relative p-1 cursor-pointer ${idx < 2 ? 'border-r border-sandLight/80' : ''} ${isToday ? 'bg-[#FFF7F0]/75' : ''}`;
+          cell.onclick = (e) => {
+            if (e.target === cell) openNewTaskModal(day, hour);
+          };
+
+          // Tareas programadas en este día y hora
+          const slotTasks = tasks.filter(t => t.scheduled && t.day === day && t.hour === hour);
+          slotTasks.forEach(task => {
+            const card = document.createElement('button');
+            card.type = 'button';
+            card.onclick = (ev) => {
+              ev.stopPropagation();
+              toggleTaskDone(task.id);
+            };
+            const isLight = task.color === '#FFB26B';
+            card.style.backgroundColor = task.color;
+            card.style.color = isLight ? '#1F1612' : '#FFFFFF';
+            card.className = `calendar-task w-full h-full rounded-xl px-2 py-1 text-left flex items-center gap-1.5 shadow-sm overflow-hidden ${task.done ? 'opacity-80' : ''}`;
+            card.innerHTML = `
+              <span class="w-4 h-4 rounded-md flex items-center justify-center text-[10px] font-extrabold shrink-0 ${task.done ? 'bg-black/20' : 'border border-current/50'}">
+                ${task.done ? '✓' : ''}
+              </span>
+              <span class="text-[11px] font-bold truncate ${task.done ? 'line-through' : ''}">${task.title}</span>
+            `;
+            cell.appendChild(card);
+          });
+
+          // Línea indicadora de hora actual (11:12 en VIE 25)
+          if (isToday && hour === 11) {
+            const nowLine = document.createElement('div');
+            nowLine.className = 'pointer-events-none absolute left-0 right-0 z-20 flex items-center';
+            nowLine.style.top = '20%';
+            nowLine.innerHTML = `
+              <span class="w-2.5 h-2.5 -ml-1.5 rounded-full bg-solar ring-4 ring-solar/20 shrink-0"></span>
+              <div class="h-[2px] flex-1 bg-solar"></div>
+              <span class="px-1.5 py-0.5 rounded-md bg-solar text-white text-[10px] font-extrabold shadow-sm mr-1">11:12</span>
+            `;
+            cell.appendChild(nowLine);
+          }
+
+          row.appendChild(cell);
+        });
+
+        container.appendChild(row);
+      }
+    }
+
+    // Renderizar Panel Derecho (Tareas disponibles)
+    function renderRightSidebar() {
+      const reusable = tasks.filter(t => t.type === 'reusable' && !t.scheduled);
+      const unique = tasks.filter(t => t.type === 'unique' && !t.scheduled);
+      const totalAvail = reusable.length + unique.length;
+
+      document.getElementById('availableCountBadge').textContent = totalAvail;
+      document.getElementById('mobileAvailCount').textContent = totalAvail;
+      document.getElementById('reusableListCount').textContent = reusable.length;
+      document.getElementById('uniqueListCount').textContent = unique.length;
+
+      // Reutilizables
+      const rBox = document.getElementById('reusableListContainer');
+      if (reusable.length === 0) {
+        rBox.innerHTML = `
+          <div class="rounded-2xl border border-dashed border-sand bg-white/70 p-4 text-center">
+            <p class="text-xs font-bold text-taupe">No hay tareas reutilizables</p>
+            <p class="text-[11px] text-muted mt-1 leading-relaxed">
+              Crea tareas como <strong class="text-espresso">Trabajar</strong> o <strong class="text-espresso">Ejercicio</strong> para programarlas varios días.
+            </p>
+          </div>
+        `;
+      } else {
+        rBox.innerHTML = reusable.map(t => `
+          <div class="bg-white rounded-xl border border-sand p-3 flex items-center justify-between gap-2 shadow-softPanel">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${t.color}"></span>
+              <span class="text-xs font-bold text-espresso truncate">${t.title}</span>
+            </div>
+            <button type="button" onclick="quickSchedule(${t.id})" class="px-2.5 py-1 rounded-lg bg-pinkTint hover:bg-reusablePink hover:text-white text-reusablePink text-[11px] font-bold transition-colors shrink-0">
+              + Hoy
+            </button>
+          </div>
+        `).join('');
+      }
+
+      // Pendientes únicas
+      const uBox = document.getElementById('uniqueListContainer');
+      if (unique.length === 0) {
+        uBox.innerHTML = `
+          <div class="rounded-2xl border border-dashed border-sand bg-white/70 p-5 text-center">
+            <svg class="w-6 h-6 mx-auto text-muted/70 mb-2" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7m16 0v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-5m16 0h-4l-2 3h-4l-2-3H4" />
+            </svg>
+            <p class="text-xs font-bold text-taupe">No hay tareas únicas pendientes</p>
+            <p class="text-[11px] text-muted mt-1">Todas están programadas o completadas.</p>
+          </div>
+        `;
+      } else {
+        uBox.innerHTML = unique.map(t => `
+          <div class="bg-white rounded-xl border border-sand p-3 flex items-center justify-between gap-2 shadow-softPanel">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${t.color}"></span>
+              <span class="text-xs font-bold text-espresso truncate">${t.title}</span>
+            </div>
+            <button type="button" onclick="quickSchedule(${t.id})" class="px-2.5 py-1 rounded-lg bg-peachTint hover:bg-solar hover:text-white text-solar text-[11px] font-bold transition-colors shrink-0">
+              + Hoy
+            </button>
+          </div>
+        `).join('');
+      }
+    }
+
+    // Renderizar estadísticas y barra de progreso
+    function renderStatsAndProgress() {
+      const unscheduled = tasks.filter(t => !t.scheduled).length;
+      const reusable = tasks.filter(t => t.type === 'reusable').length;
+      const scheduledList = tasks.filter(t => t.scheduled);
+      const completed = scheduledList.filter(t => t.done).length;
+      const pct = scheduledList.length === 0 ? 0 : Math.round((completed / scheduledList.length) * 100);
+
+      document.getElementById('statUnscheduled').textContent = unscheduled;
+      document.getElementById('statReusable').textContent = reusable;
+      document.getElementById('statScheduled').textContent = scheduledList.length;
+      document.getElementById('statCompleted').textContent = completed;
+
+      document.getElementById('weeklyProgressLabel').textContent = `Progreso semanal: ${completed} de ${scheduledList.length} tareas completadas`;
+      document.getElementById('weeklyProgressPct').textContent = `${pct}%`;
+      document.getElementById('weeklyProgressBar').style.width = `${pct}%`;
+
+      const hint = document.getElementById('weeklyProgressHint');
+      if (scheduledList.length === 0) {
+        hint.textContent = 'Aún no tienes tareas programadas esta semana. Agrega o arrastra tareas desde "TAREAS DISPONIBLES".';
+      } else if (pct === 100) {
+        hint.textContent = '🎉 ¡Excelente! Completaste el 100% de tus tareas programadas esta semana.';
+      } else {
+        hint.textContent = 'Haz clic en cualquier bloque del calendario para marcarlo como completado.';
+      }
+    }
+
+    // Renderizar vista "Lista de tareas"
+    function renderFullTaskList() {
+      const box = document.getElementById('fullTaskListBody');
+      if (tasks.length === 0) {
+        box.innerHTML = `
+          <div class="rounded-2xl border border-dashed border-sand bg-softCream p-8 text-center">
+            <p class="text-sm font-bold text-espresso">Todavía no tienes tareas creadas</p>
+            <p class="text-xs text-muted mt-1">Usa el botón "+ Nueva tarea" o "Cargar ejemplo" en la barra inferior.</p>
+          </div>
+        `;
+        return;
+      }
+
+      box.innerHTML = tasks.map(t => `
+        <div class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-softCream border border-sandLight">
+          <div class="flex items-center gap-3 min-w-0">
+            <button type="button" onclick="toggleTaskDone(${t.id})" class="w-5 h-5 rounded-md flex items-center justify-center text-xs font-extrabold border transition-colors ${t.done ? 'bg-emeraldDone border-emeraldDone text-white' : 'bg-white border-sand text-transparent'}">
+              ✓
+            </button>
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${t.color}"></span>
+            <div class="min-w-0">
+              <div class="text-sm font-bold text-espresso truncate ${t.done ? 'line-through text-muted' : ''}">${t.title}</div>
+              <div class="text-[11px] font-semibold text-muted">
+                ${t.type === 'reusable' ? 'Reutilizable' : 'Única'} · ${t.scheduled ? `${t.day} ${String(t.hour).padStart(2, '0')}:00` : 'Sin programar'}
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            ${!t.scheduled ? `<button type="button" onclick="quickSchedule(${t.id})" class="px-2.5 py-1 rounded-lg bg-peachTint text-solar text-xs font-bold hover:bg-solar hover:text-white transition-colors">Programar</button>` : ''}
+            <button type="button" onclick="deleteTask(${t.id})" class="px-2.5 py-1 rounded-lg bg-white border border-sand text-xs font-bold text-taupe hover:text-reusablePink transition-colors">Eliminar</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Acciones sobre tareas
+    function toggleTaskDone(id) {
+      tasks = tasks.map(t => (t.id === id ? { ...t, done: !t.done } : t));
+      renderAllDashboard();
+    }
+
+    function quickSchedule(id) {
+      tasks = tasks.map(t => (t.id === id ? { ...t, scheduled: true, day: 'VIE', hour: 12 } : t));
+      showToast('Tarea programada para hoy (VIE 12:00)');
+      renderAllDashboard();
+    }
+
+    function deleteTask(id) {
+      tasks = tasks.filter(t => t.id !== id);
+      renderAllDashboard();
+    }
+
+    // Modal Nueva Tarea
+    function openNewTaskModal(prefillDay = null, prefillHour = null) {
+      const modal = document.getElementById('newTaskModal');
+      const check = document.getElementById('scheduleNowCheck');
+      if (prefillDay && prefillHour !== null) {
+        check.checked = true;
+        document.getElementById('taskDay').value = prefillDay;
+        const hourSelect = document.getElementById('taskHour');
+        if ([...hourSelect.options].some(o => Number(o.value) === prefillHour)) {
+          hourSelect.value = String(prefillHour);
+        }
+      } else {
+        check.checked = false;
+      }
+      toggleScheduleFields();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('taskTitle').focus();
+    }
+
+    function closeNewTaskModal() {
+      const modal = document.getElementById('newTaskModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function toggleScheduleFields() {
+      const checked = document.getElementById('scheduleNowCheck').checked;
+      const fields = document.getElementById('scheduleFields');
+      fields.classList.toggle('hidden', !checked);
+      fields.classList.toggle('grid', checked);
+    }
+
+    function selectTaskColor(color) {
+      selectedColor = color;
+      document.querySelectorAll('#colorSwatches .swatch').forEach(btn => {
+        if (btn.dataset.color === color) {
+          btn.classList.add('ring-2', 'ring-offset-2', 'ring-espresso');
+        } else {
+          btn.classList.remove('ring-2', 'ring-offset-2', 'ring-espresso');
+        }
+      });
+    }
+
+    document.getElementById('newTaskForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const title = document.getElementById('taskTitle').value.trim();
+      const type = document.getElementById('taskType').value;
+      const scheduled = document.getElementById('scheduleNowCheck').checked;
+      const day = scheduled ? document.getElementById('taskDay').value : null;
+      const hour = scheduled ? Number(document.getElementById('taskHour').value) : null;
+
+      if (!title) return;
+
+      tasks.push({
+        id: Date.now(),
+        title,
+        type,
+        scheduled,
+        day,
+        hour,
+        done: false,
+        color: selectedColor,
+      });
+
+      this.reset();
+      selectTaskColor('#FF5A26');
+      closeNewTaskModal();
+      renderAllDashboard();
+      showToast(scheduled ? `Tarea "${title}" programada` : `Tarea "${title}" agregada a disponibles`);
+    });
+
+    // Panel derecho en móvil
+    function toggleMobileRightPanel() {
+      const panel = document.getElementById('rightSidebar');
+      panel.classList.toggle('hidden');
+      panel.classList.toggle('flex');
+    }
+
+    // Toast suave
+    let toastTimer;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    // Inicialización
+    setDashboardTab('planner');
+    setRightFilter('all');
+    switchView('login');
+  </script>
+</body>
+</html>

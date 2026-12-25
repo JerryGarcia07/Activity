@@ -30,14 +30,14 @@ export class AuthService {
 
   constructor(private readonly repository = new AuthRepository()) {}
 
-  private signToken(user: PublicUser): string {
+  private signToken(user: PublicUser, rememberMe = true): string {
     const secret = requireJwtSecret();
     const payload: JwtPayloadData = {
       sub: user.id,
       email: user.email,
     };
     const options: SignOptions = {
-      expiresIn: env.jwtExpiresIn as SignOptions['expiresIn'],
+      expiresIn: (rememberMe ? '30d' : '1d') as SignOptions['expiresIn'],
     };
     return jwt.sign(payload, secret, options);
   }
@@ -79,7 +79,7 @@ export class AuthService {
       passwordHash,
     });
 
-    const token = this.signToken(user);
+    const token = this.signToken(user, input.rememberMe ?? true);
     return { token, user };
   }
 
@@ -116,7 +116,7 @@ export class AuthService {
       createdAt: userWithPassword.createdAt,
     };
 
-    const token = this.signToken(user);
+    const token = this.signToken(user, input.rememberMe ?? true);
     return { token, user };
   }
 
@@ -200,7 +200,7 @@ export class AuthService {
       }
     }
 
-    const token = this.signToken(user);
+    const token = this.signToken(user, input.rememberMe ?? true);
     return { token, user };
   }
 

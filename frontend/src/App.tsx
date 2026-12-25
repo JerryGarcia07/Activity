@@ -404,7 +404,7 @@ function AuthenticatedPlannerApp({
   return (
     <>
       <div
-        className={`flex h-dvh w-screen overflow-hidden bg-[#F6F7FA] text-slate-900 ${
+        className={`flex h-dvh w-screen overflow-hidden bg-cream text-espresso ${
           isLoggingOut ? 'animate-view-exit' : 'animate-view-enter'
         }`}
       >
@@ -445,24 +445,24 @@ function AuthenticatedPlannerApp({
               onNotify={pushToast}
             />
           ) : isLoading ? (
-            <div className="flex flex-1 flex-col items-center justify-center gap-2.5 text-slate-500">
-              <Loader2 className="h-6 w-6 animate-spin text-indigo-500" />
-              <p className="text-xs font-medium">Cargando tu agenda...</p>
+            <div className="flex flex-1 flex-col items-center justify-center gap-2.5 text-taupe">
+              <Loader2 className="h-6 w-6 animate-spin text-solar" />
+              <p className="text-xs font-semibold">Cargando tu agenda...</p>
             </div>
           ) : loadError ? (
             <div className="flex flex-1 items-center justify-center p-6">
-              <div className="max-w-md w-full rounded-2xl border border-rose-200 bg-white p-6 text-center shadow-card">
+              <div className="max-w-md w-full rounded-3xl border border-sand bg-white p-6 text-center shadow-warmCard">
                 <AlertCircle className="mx-auto h-7 w-7 text-rose-500" />
-                <h2 className="mt-2.5 text-sm font-bold text-slate-900">
+                <h2 className="mt-2.5 text-sm font-extrabold text-espresso">
                   No se pudo conectar con el servidor
                 </h2>
-                <p className="mt-1 text-xs text-slate-500 leading-relaxed">
+                <p className="mt-1 text-xs text-cocoa leading-relaxed">
                   {loadError}
                 </p>
                 <button
                   type="button"
                   onClick={() => void refreshTasks()}
-                  className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+                  className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-solar px-5 py-2 text-xs font-bold text-white shadow-warmBtn hover:bg-solarDark"
                 >
                   <RefreshCw className="h-3.5 w-3.5" />
                   Reintentar

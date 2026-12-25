@@ -18,14 +18,17 @@ export interface AuthResponse {
 export interface LoginPayload {
   email: string;
   password: string;
+  rememberMe?: boolean;
 }
 
 export interface RegisterPayload {
   name: string;
   email: string;
   password: string;
+  rememberMe?: boolean;
 }
 
 export interface GoogleAuthPayload {
   credential: string;
+  rememberMe?: boolean;
 }

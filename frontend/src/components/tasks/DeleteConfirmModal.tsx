@@ -31,14 +31,14 @@ export function DeleteConfirmModal({
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 animate-fade-in">
       <div
-        className="fixed inset-0 bg-slate-900/40 backdrop-blur-[2px]"
+        className="fixed inset-0 bg-espresso/45 backdrop-blur-sm"
         onClick={onCancel}
       />
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="delete-modal-title"
-        className="relative z-10 w-full max-w-md rounded-2xl bg-white border border-slate-200/90 p-5 sm:p-6 shadow-float animate-scale-in"
+        className="relative z-10 w-full max-w-md rounded-3xl bg-white border border-sand p-5 sm:p-6 shadow-warmCard animate-scale-in"
       >
         <div className="flex items-start gap-3.5">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600 ring-1 ring-rose-100">
@@ -47,7 +47,7 @@ export function DeleteConfirmModal({
           <div className="flex-1 min-w-0">
             <h2
               id="delete-modal-title"
-              className="text-[15px] font-semibold text-slate-900"
+              className="font-display text-base text-espresso"
             >
               {target.kind === 'schedule'
                 ? 'Eliminar programación'
@@ -57,17 +57,17 @@ export function DeleteConfirmModal({
             </h2>
 
             {target.kind === 'task' ? (
-              <p className="mt-1.5 text-xs sm:text-[13px] text-slate-500 leading-relaxed">
+              <p className="mt-1.5 text-xs sm:text-[13px] text-cocoa leading-relaxed">
                 ¿Seguro que deseas eliminar{' '}
-                <span className="font-semibold text-slate-800">
+                <span className="font-bold text-espresso">
                   &ldquo;{target.task.title}&rdquo;
                 </span>
                 ? Esta acción no se puede deshacer.
               </p>
             ) : (
-              <p className="mt-1.5 text-xs sm:text-[13px] text-slate-500 leading-relaxed">
+              <p className="mt-1.5 text-xs sm:text-[13px] text-cocoa leading-relaxed">
                 Se eliminará la programación de{' '}
-                <span className="font-semibold text-slate-800">
+                <span className="font-bold text-espresso">
                   &ldquo;{target.schedule.title}&rdquo;
                 </span>{' '}
                 del {formatReadableDate(target.schedule.scheduledDate)} (
@@ -78,8 +78,8 @@ export function DeleteConfirmModal({
         </div>
 
         {isReusableTask && scheduleCount > 0 && (
-          <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/90 px-3.5 py-2.5 text-xs text-amber-900">
-            <Repeat2 className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+          <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-apricot/60 bg-peachTint/80 px-3.5 py-2.5 text-xs text-espresso">
+            <Repeat2 className="h-4 w-4 text-solar shrink-0 mt-0.5" />
             <p className="leading-relaxed">
               Esta tarea reutilizable tiene{' '}
               <span className="font-bold">
@@ -98,11 +98,11 @@ export function DeleteConfirmModal({
         )}
 
         {isReusableInstance && (
-          <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-indigo-100 bg-indigo-50/70 px-3.5 py-2.5 text-xs text-indigo-800">
-            <Repeat2 className="h-4 w-4 text-indigo-600 shrink-0 mt-0.5" />
+          <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-pinkPop/30 bg-pinkTint/60 px-3.5 py-2.5 text-xs text-espresso">
+            <Repeat2 className="h-4 w-4 text-reusablePink shrink-0 mt-0.5" />
             <p className="leading-relaxed">
               La tarea reutilizable original{' '}
-              <span className="font-semibold">NO se eliminará</span> y seguirá
+              <span className="font-bold">NO se eliminará</span> y seguirá
               disponible para programarla en otros días.
             </p>
           </div>
@@ -113,7 +113,7 @@ export function DeleteConfirmModal({
             type="button"
             onClick={onCancel}
             disabled={isDeleting}
-            className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+            className="rounded-full border border-sand bg-white px-4 py-2 text-xs font-bold text-taupe hover:bg-creamTrack hover:text-espresso"
           >
             Cancelar
           </button>
@@ -121,7 +121,7 @@ export function DeleteConfirmModal({
             type="button"
             onClick={() => onConfirm(target)}
             disabled={isDeleting}
-            className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-rose-700 disabled:opacity-60"
+            className="rounded-full bg-rose-600 px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-rose-700 disabled:opacity-60"
           >
             {isDeleting
               ? 'Eliminando...'

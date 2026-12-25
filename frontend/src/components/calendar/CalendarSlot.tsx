@@ -45,23 +45,23 @@ export const CalendarSlot = memo(function CalendarSlot({
           ? ''
           : isHourStart
             ? isPast
-              ? 'border-t border-slate-300/85'
+              ? 'border-t border-sand'
               : isToday
-                ? 'border-t border-indigo-200/80'
-                : 'border-t border-slate-200/80'
+                ? 'border-t border-solar/15'
+                : 'border-t border-sandLight'
             : isPast
-              ? 'border-t border-dashed border-slate-300/55'
+              ? 'border-t border-dashed border-sand/70'
               : isToday
-                ? 'border-t border-dashed border-indigo-200/45'
-                : 'border-t border-dashed border-slate-100'
+                ? 'border-t border-dashed border-solar/10'
+                : 'border-t border-dashed border-sandLight/70'
       } ${
         isPast
           ? 'bg-transparent cursor-not-allowed'
           : isOver
-            ? 'bg-indigo-100/75'
+            ? 'bg-solar/15'
             : isToday
-              ? 'bg-transparent hover:bg-indigo-100/55'
-              : 'bg-transparent hover:bg-slate-50/90'
+              ? 'bg-transparent hover:bg-solar/10'
+              : 'bg-transparent hover:bg-solar/[0.06]'
       }`}
     />
   );

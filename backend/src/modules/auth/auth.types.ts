@@ -19,15 +19,18 @@ export interface RegisterInput {
   name: string;
   email: string;
   password: string;
+  rememberMe?: boolean;
 }
 
 export interface LoginInput {
   email: string;
   password: string;
+  rememberMe?: boolean;
 }
 
 export interface GoogleAuthInput {
   credential: string;
+  rememberMe?: boolean;
 }
 
 export interface AuthResult {

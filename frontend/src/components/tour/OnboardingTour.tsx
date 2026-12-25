@@ -27,7 +27,7 @@ const TOUR_STEPS: readonly TourStep[] = [
     target: 'today-column',
     title: 'Tu día actual (HOY)',
     description:
-      'Aquí ves el día de hoy resaltado. Los días pasados aparecen en plomo oscuro y están bloqueados para mantener tu historial intacto.',
+      'Aquí ves el día de hoy resaltado. Los días pasados aparecen con rayado cálido y están bloqueados para mantener tu historial intacto.',
     preferredPlacement: 'right',
   },
   {
@@ -315,14 +315,14 @@ export function OnboardingTour({ isOpen, onComplete }: OnboardingTourProps) {
             width: `${spotlightRect.width}px`,
             height: `${spotlightRect.height}px`,
             boxShadow:
-              '0 0 0 9999px rgba(15, 23, 42, 0.56), 0 0 0 2px #4F46E5, 0 0 20px 2px rgba(79, 70, 229, 0.45)',
+              '0 0 0 9999px rgba(31, 22, 18, 0.56), 0 0 0 2px #FF5A26, 0 0 22px 2px rgba(255, 90, 38, 0.45)',
           }}
           className="pointer-events-none fixed rounded-2xl transition-all duration-300 ease-out"
         />
       ) : (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed inset-0 bg-slate-900/55"
+          className="pointer-events-none fixed inset-0 bg-espresso/55"
         />
       )}
 
@@ -334,16 +334,16 @@ export function OnboardingTour({ isOpen, onComplete }: OnboardingTourProps) {
           left: `${tooltipPos.left}px`,
           width: `${tooltipPos.width}px`,
         }}
-        className="fixed z-10 rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-float transition-all duration-300 ease-out"
+        className="fixed z-10 rounded-3xl bg-white border border-sand p-4 sm:p-5 shadow-warmCard transition-all duration-300 ease-out"
       >
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+            <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-peachTint text-solar">
               <Sparkles className="h-3.5 w-3.5" />
             </span>
             <span
               data-testid="tour-step-indicator"
-              className="text-[11px] font-bold uppercase tracking-wider text-indigo-600 tabular-nums"
+              className="text-[11px] font-extrabold uppercase tracking-wider text-solar tabular-nums"
             >
               Paso {stepIndex + 1} de {TOUR_STEPS.length}
             </span>
@@ -352,7 +352,7 @@ export function OnboardingTour({ isOpen, onComplete }: OnboardingTourProps) {
           <button
             type="button"
             onClick={onComplete}
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            className="rounded-lg p-1 text-muted hover:bg-creamTrack hover:text-espresso"
             aria-label="Cerrar tutorial"
           >
             <X className="h-4 w-4" />
@@ -361,11 +361,11 @@ export function OnboardingTour({ isOpen, onComplete }: OnboardingTourProps) {
 
         <h3
           data-testid="tour-step-title"
-          className="mt-2.5 text-[15px] font-bold text-slate-900 tracking-tight"
+          className="mt-2.5 text-[15px] font-extrabold text-espresso tracking-tight"
         >
           {currentStep.title}
         </h3>
-        <p className="mt-1 text-xs text-slate-600 leading-relaxed">
+        <p className="mt-1 text-xs text-cocoa leading-relaxed">
           {currentStep.description}
         </p>
 
@@ -376,21 +376,21 @@ export function OnboardingTour({ isOpen, onComplete }: OnboardingTourProps) {
               key={idx}
               className={`h-1.5 rounded-full transition-all duration-300 ${
                 idx === stepIndex
-                  ? 'w-6 bg-indigo-600'
+                  ? 'w-6 bg-solar'
                   : idx < stepIndex
-                    ? 'w-2 bg-indigo-300'
-                    : 'w-2 bg-slate-200'
+                    ? 'w-2 bg-pinkPop'
+                    : 'w-2 bg-sand'
               }`}
             />
           ))}
         </div>
 
-        <div className="mt-4 flex items-center justify-between gap-2 pt-3 border-t border-slate-100">
+        <div className="mt-4 flex items-center justify-between gap-2 pt-3 border-t border-sandLight">
           <button
             type="button"
             data-testid="tour-skip"
             onClick={onComplete}
-            className="text-[11.5px] font-semibold text-slate-400 hover:text-slate-700"
+            className="text-[11.5px] font-semibold text-muted hover:text-espresso"
           >
             Omitir tutorial
           </button>
@@ -401,7 +401,7 @@ export function OnboardingTour({ isOpen, onComplete }: OnboardingTourProps) {
                 type="button"
                 data-testid="tour-prev"
                 onClick={() => setStepIndex((prev) => Math.max(0, prev - 1))}
-                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                className="inline-flex items-center gap-1 rounded-full border border-sand bg-softCream px-3 py-1.5 text-xs font-bold text-espresso hover:bg-peachTint"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 Anterior
@@ -420,7 +420,7 @@ export function OnboardingTour({ isOpen, onComplete }: OnboardingTourProps) {
                   );
                 }
               }}
-              className="inline-flex items-center gap-1 rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm shadow-indigo-500/25 hover:bg-indigo-700"
+              className="inline-flex items-center gap-1 rounded-full bg-solar px-4 py-1.5 text-xs font-bold text-white shadow-warmBtn hover:bg-solarDark"
             >
               {isLast ? '¡Empezar!' : 'Siguiente'}
               {!isLast && <ArrowRight className="h-3.5 w-3.5" />}

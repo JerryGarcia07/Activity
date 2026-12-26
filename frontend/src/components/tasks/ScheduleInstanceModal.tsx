@@ -1,12 +1,5 @@
-import { FormEvent, useEffect, useMemo, useState } from 'react';
-import {
-  CalendarPlus,
-  Clock,
-  Pencil,
-  Repeat2,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { FormEvent, useEffect, useState } from 'react';
+import { CalendarPlus, Pencil, Repeat2, Trash2, X } from 'lucide-react';
 import {
   CreateScheduleInstancePayload,
   Task,
@@ -15,13 +8,12 @@ import {
   UpdateScheduleInstancePayload,
 } from '../../types/task';
 import {
-  formatDurationLabel,
-  generateHalfHourTimeOptions,
   isDateInPast,
-  minutesToTime,
   timeToMinutes,
   toIsoDateString,
+  WeekDayInfo,
 } from '../../utils/calendar';
+import { QuickScheduleFields } from './QuickScheduleFields';
 
 export type ScheduleModalTarget =
   | { mode: 'create'; task: Task; initialDate?: string }
@@ -29,6 +21,7 @@ export type ScheduleModalTarget =
 
 interface ScheduleInstanceModalProps {
   target: ScheduleModalTarget | null;
+  weekDays?: WeekDayInfo[];
   isSubmitting: boolean;
   onClose: () => void;
   onCreateSchedule: (
@@ -43,11 +36,9 @@ interface ScheduleInstanceModalProps {
   onEditOriginalTask: (task: Task) => void;
 }
 
-const START_OPTIONS = generateHalfHourTimeOptions(false); // 00:00 .. 23:30
-const END_OPTIONS = generateHalfHourTimeOptions(true).slice(1); // 00:30 .. 24:00
-
 export function ScheduleInstanceModal({
   target,
+  weekDays,
   isSubmitting,
   onClose,
   onCreateSchedule,
@@ -78,29 +69,9 @@ export function ScheduleInstanceModal({
     }
   }, [target]);
 
-  const validEndOptions = useMemo(() => {
-    const startMins = timeToMinutes(startTime);
-    return END_OPTIONS.filter((opt) => timeToMinutes(opt) > startMins);
-  }, [startTime]);
-
-  const handleStartTimeChange = (nextStart: string) => {
-    setStartTime(nextStart);
-    const nextStartMins = timeToMinutes(nextStart);
-    const currentEndMins = timeToMinutes(endTime);
-    if (currentEndMins <= nextStartMins) {
-      const adjustedEnd = Math.min(1440, nextStartMins + 60);
-      setEndTime(
-        minutesToTime(
-          adjustedEnd > nextStartMins ? adjustedEnd : nextStartMins + 30
-        )
-      );
-    }
-  };
-
   if (!target) return null;
 
   const isCreate = target.mode === 'create';
-  const todayIso = toIsoDateString(new Date());
   const originalScheduleDate =
     target.mode === 'edit' ? target.schedule.scheduledDate : null;
   const isExistingPastSchedule = Boolean(
@@ -117,6 +88,19 @@ export function ScheduleInstanceModal({
     : target.schedule.description;
   const taskType = isCreate ? target.task.taskType : target.schedule.taskType;
   const isReusable = taskType === 'reusable';
+
+  const handleDateChange = (nextDate: string) => {
+    setScheduledDate(nextDate);
+    if (
+      nextDate &&
+      nextDate !== originalScheduleDate &&
+      isDateInPast(nextDate)
+    ) {
+      setFormError('Este día ya terminó; no se pueden agregar más tareas.');
+    } else {
+      setFormError(null);
+    }
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -172,8 +156,15 @@ export function ScheduleInstanceModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="schedule-modal-title"
-        className="relative z-10 w-full sm:max-w-md max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white border border-sand p-5 sm:p-6 shadow-warmCard animate-scale-in"
+        data-testid="schedule-instance-modal"
+        className="relative z-10 w-full sm:max-w-md max-h-[92dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white border border-sand p-5 sm:p-6 shadow-warmCard animate-scale-in"
       >
+        {/* Indicador visual de bottom sheet en móvil */}
+        <div
+          aria-hidden="true"
+          className="sm:hidden mx-auto mb-3 h-1 w-10 rounded-full bg-sand"
+        />
+
         <div className="flex items-start justify-between gap-2 pb-3.5 border-b border-sandLight">
           <div className="flex items-start gap-2.5 min-w-0">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-peachTint text-solar ring-1 ring-solar/15">
@@ -188,7 +179,7 @@ export function ScheduleInstanceModal({
                 id="schedule-modal-title"
                 className="font-display text-base text-espresso tracking-tight"
               >
-                {isCreate ? 'Programar en el calendario' : 'Editar programación'}
+                {isCreate ? 'Programar tarea' : 'Reprogramar tarea'}
               </h2>
               <p className="text-xs font-semibold text-taupe truncate mt-0.5">
                 {taskTitle}
@@ -223,7 +214,7 @@ export function ScheduleInstanceModal({
             <div className="flex items-center justify-between gap-2 rounded-xl border border-pinkPop/30 bg-pinkTint/60 px-3.5 py-2.5 text-[11px] text-espresso">
               <span className="leading-snug">
                 {isCreate
-                  ? 'Se añadirá una nueva programación independiente; la tarea original seguirá disponible.'
+                  ? 'Se añadirá una programación independiente; la tarea original seguirá disponible.'
                   : 'Este ajuste solo afecta esta programación. Las demás permanecen iguales.'}
               </span>
               {!isCreate && target.parentTask && (
@@ -265,92 +256,18 @@ export function ScheduleInstanceModal({
             </div>
           )}
 
-          <div className="space-y-3">
-            <div>
-              <label
-                htmlFor="schedule-date"
-                className="block text-xs font-bold text-espresso mb-1"
-              >
-                Fecha
-              </label>
-              <input
-                id="schedule-date"
-                type="date"
-                min={isExistingPastSchedule ? undefined : todayIso}
-                value={scheduledDate}
-                onChange={(e) => {
-                  setScheduledDate(e.target.value);
-                  if (
-                    e.target.value &&
-                    e.target.value !== originalScheduleDate &&
-                    isDateInPast(e.target.value)
-                  ) {
-                    setFormError(
-                      'Este día ya terminó; no se pueden agregar más tareas.'
-                    );
-                  } else {
-                    setFormError(null);
-                  }
-                }}
-                className="w-full rounded-xl border border-sand bg-softCream px-3.5 py-2.5 text-sm text-espresso focus:bg-white focus:border-solar focus:ring-4 focus:ring-solar/15 focus:outline-none"
-              />
-              {isSelectedDateBlocked && (
-                <p className="mt-1 text-[11px] font-medium text-rose-600">
-                  Este día ya terminó; no se pueden agregar más tareas.
-                </p>
-              )}
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label
-                  htmlFor="schedule-start"
-                  className="block text-xs font-bold text-espresso mb-1"
-                >
-                  Hora de inicio
-                </label>
-                <select
-                  id="schedule-start"
-                  value={startTime}
-                  onChange={(e) => handleStartTimeChange(e.target.value)}
-                  className="w-full rounded-xl border border-sand bg-softCream px-3 py-2.5 text-sm text-espresso tabular-nums focus:bg-white focus:border-solar focus:outline-none"
-                >
-                  {START_OPTIONS.map((opt) => (
-                    <option key={opt} value={opt}>
-                      {opt}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="schedule-end"
-                  className="block text-xs font-bold text-espresso mb-1"
-                >
-                  Hora de fin
-                </label>
-                <select
-                  id="schedule-end"
-                  value={endTime}
-                  onChange={(e) => setEndTime(e.target.value)}
-                  className="w-full rounded-xl border border-sand bg-softCream px-3 py-2.5 text-sm text-espresso tabular-nums focus:bg-white focus:border-solar focus:outline-none"
-                >
-                  {validEndOptions.map((opt) => (
-                    <option key={opt} value={opt}>
-                      {opt}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end">
-              <span className="inline-flex items-center gap-1 rounded-full bg-peachTint px-2.5 py-1 text-[11px] font-bold text-solar tabular-nums">
-                <Clock className="h-3 w-3" />
-                Duración: {formatDurationLabel(startTime, endTime)}
-              </span>
-            </div>
+          <div className="rounded-2xl border border-sandLight bg-softCream p-3.5">
+            <QuickScheduleFields
+              idPrefix="schedule"
+              weekDays={weekDays}
+              scheduledDate={scheduledDate}
+              startTime={startTime}
+              endTime={endTime}
+              originalDate={originalScheduleDate}
+              onDateChange={handleDateChange}
+              onStartTimeChange={setStartTime}
+              onEndTimeChange={setEndTime}
+            />
           </div>
 
           {!isCreate && (
@@ -415,13 +332,14 @@ export function ScheduleInstanceModal({
               <button
                 type="submit"
                 disabled={isSubmitting || isSelectedDateBlocked}
+                data-testid="schedule-modal-submit"
                 className="rounded-full bg-solar px-5 py-2 text-xs font-bold text-white shadow-warmBtn hover:bg-solarDark disabled:opacity-60"
               >
                 {isSubmitting
                   ? 'Guardando...'
                   : isCreate
-                    ? 'Programar'
-                    : 'Guardar horario'}
+                    ? 'Confirmar programación'
+                    : 'Guardar cambios'}
               </button>
             </div>
           </div>

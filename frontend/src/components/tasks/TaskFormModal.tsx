@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import {
   CalendarX2,
   CheckCircle2,
@@ -16,18 +16,19 @@ import {
 } from '../../types/task';
 import {
   formatDurationLabel,
-  generateHalfHourTimeOptions,
   isDateInPast,
-  minutesToTime,
   timeToMinutes,
   toIsoDateString,
+  WeekDayInfo,
 } from '../../utils/calendar';
 import { pickNextTaskColor } from '../../utils/taskColors';
+import { QuickScheduleFields } from './QuickScheduleFields';
 
 interface TaskFormModalProps {
   isOpen: boolean;
   editingTask: Task | null;
   existingTasks?: Task[];
+  weekDays?: WeekDayInfo[];
   defaultTaskType?: TaskType;
   isSubmitting: boolean;
   onClose: () => void;
@@ -35,13 +36,11 @@ interface TaskFormModalProps {
   onUpdate: (id: string, payload: UpdateTaskPayload) => Promise<void>;
 }
 
-const START_OPTIONS = generateHalfHourTimeOptions(false); // 00:00 .. 23:30
-const END_OPTIONS = generateHalfHourTimeOptions(true).slice(1); // 00:30 .. 24:00
-
 export function TaskFormModal({
   isOpen,
   editingTask,
   existingTasks = [],
+  weekDays,
   defaultTaskType = 'single',
   isSubmitting,
   onClose,
@@ -85,31 +84,12 @@ export function TaskFormModal({
       setDescription('');
       setTaskType(defaultTaskType);
       setStatus('pending');
-      setHasSchedule(false); // Siempre opcional y desactivada por defecto
+      setHasSchedule(false); // Opcional y desactivada por defecto
       setScheduledDate(toIsoDateString(new Date()));
       setStartTime('09:00');
       setEndTime('10:00');
     }
   }, [isOpen, editingTask, defaultTaskType]);
-
-  const validEndOptions = useMemo(() => {
-    const startMins = timeToMinutes(startTime);
-    return END_OPTIONS.filter((opt) => timeToMinutes(opt) > startMins);
-  }, [startTime]);
-
-  const handleStartTimeChange = (nextStart: string) => {
-    setStartTime(nextStart);
-    const nextStartMins = timeToMinutes(nextStart);
-    const currentEndMins = timeToMinutes(endTime);
-    if (currentEndMins <= nextStartMins) {
-      const adjustedEnd = Math.min(1440, nextStartMins + 60);
-      setEndTime(
-        minutesToTime(
-          adjustedEnd > nextStartMins ? adjustedEnd : nextStartMins + 30
-        )
-      );
-    }
-  };
 
   if (!isOpen) return null;
 
@@ -120,13 +100,18 @@ export function TaskFormModal({
       editingTask.schedules.length > 1
   );
 
-  const todayIso = toIsoDateString(new Date());
-  const isEditingExistingPastSingle = Boolean(
-    editingTask &&
-      editingTask.taskType === 'single' &&
-      editingTask.scheduledDate &&
-      isDateInPast(editingTask.scheduledDate)
-  );
+  const handleDateChange = (nextDate: string) => {
+    setScheduledDate(nextDate);
+    if (
+      nextDate &&
+      nextDate !== editingTask?.scheduledDate &&
+      isDateInPast(nextDate)
+    ) {
+      setFormError('Este día ya terminó; no se pueden agregar más tareas.');
+    } else {
+      setFormError(null);
+    }
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -213,8 +198,14 @@ export function TaskFormModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="task-modal-title"
-        className="relative z-10 w-full sm:max-w-md max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white border border-sand p-5 sm:p-6 shadow-warmCard animate-scale-in"
+        className="relative z-10 w-full sm:max-w-md max-h-[92dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white border border-sand p-5 sm:p-6 shadow-warmCard animate-scale-in"
       >
+        {/* Indicador visual de bottom sheet en móvil */}
+        <div
+          aria-hidden="true"
+          className="sm:hidden mx-auto mb-3 h-1 w-10 rounded-full bg-sand"
+        />
+
         <div className="flex items-center justify-between pb-3.5 border-b border-sandLight">
           <div>
             <h2
@@ -274,9 +265,7 @@ export function TaskFormModal({
                 <div>
                   <span
                     className={`block text-xs font-bold ${
-                      taskType === 'single'
-                        ? 'text-espresso'
-                        : 'text-taupe'
+                      taskType === 'single' ? 'text-espresso' : 'text-taupe'
                     }`}
                   >
                     Tarea única
@@ -306,9 +295,7 @@ export function TaskFormModal({
                 <div>
                   <span
                     className={`block text-xs font-bold ${
-                      taskType === 'reusable'
-                        ? 'text-espresso'
-                        : 'text-taupe'
+                      taskType === 'reusable' ? 'text-espresso' : 'text-taupe'
                     }`}
                   >
                     Reutilizable
@@ -355,7 +342,8 @@ export function TaskFormModal({
               htmlFor="task-desc"
               className="block text-xs font-bold text-espresso mb-1"
             >
-              Descripción <span className="font-normal text-muted">(opcional)</span>
+              Descripción{' '}
+              <span className="font-normal text-muted">(opcional)</span>
             </label>
             <textarea
               id="task-desc"
@@ -412,27 +400,28 @@ export function TaskFormModal({
                   ? 'programación asociada.'
                   : 'programaciones asociadas.'}{' '}
                 Para cambiar la fecha, el horario o el estado de una ocasión
-                específica, haz clic directamente sobre ella en el calendario.
+                específica, toca directamente sobre ella en el calendario.
               </p>
             </div>
           ) : (
             <div className="rounded-2xl border border-sandLight bg-softCream p-3.5 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+                <label className="inline-flex items-center gap-2 cursor-pointer select-none min-w-0">
                   <input
                     id="task-has-schedule"
                     type="checkbox"
                     checked={hasSchedule}
                     onChange={(e) => setHasSchedule(e.target.checked)}
-                    className="h-4 w-4 rounded border-sand accent-solar"
+                    data-testid="task-auto-schedule-toggle"
+                    className="h-4 w-4 shrink-0 rounded border-sand accent-solar"
                   />
-                  <span className="text-xs font-bold text-espresso">
-                    Asignar fecha y horario en el calendario
+                  <span className="text-xs font-bold text-espresso leading-snug">
+                    Agendar automáticamente en el calendario al guardar
                   </span>
                 </label>
 
                 {hasSchedule && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-white border border-sand px-2 py-0.5 text-[11px] font-bold text-solar shrink-0 tabular-nums">
+                  <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-white border border-sand px-2 py-0.5 text-[10.5px] font-bold text-solar shrink-0 tabular-nums">
                     <Clock className="h-3 w-3" />
                     {formatDurationLabel(startTime, endTime)}
                   </span>
@@ -448,87 +437,18 @@ export function TaskFormModal({
               )}
 
               {hasSchedule && (
-                <div className="space-y-3 pt-1">
-                  <div>
-                    <label
-                      htmlFor="task-date"
-                      className="block text-[11px] font-bold text-taupe mb-1"
-                    >
-                      Fecha programada
-                    </label>
-                    <input
-                      id="task-date"
-                      type="date"
-                      min={isEditingExistingPastSingle ? undefined : todayIso}
-                      value={scheduledDate}
-                      onChange={(e) => {
-                        setScheduledDate(e.target.value);
-                        if (
-                          e.target.value &&
-                          e.target.value !== editingTask?.scheduledDate &&
-                          isDateInPast(e.target.value)
-                        ) {
-                          setFormError(
-                            'Este día ya terminó; no se pueden agregar más tareas.'
-                          );
-                        } else {
-                          setFormError(null);
-                        }
-                      }}
-                      className="w-full rounded-xl border border-sand bg-white px-3 py-2 text-xs text-espresso focus:border-solar focus:outline-none"
-                    />
-                    {scheduledDate &&
-                      scheduledDate !== editingTask?.scheduledDate &&
-                      isDateInPast(scheduledDate) && (
-                        <p className="mt-1 text-[11px] font-medium text-rose-600">
-                          Este día ya terminó; no se pueden agregar más tareas.
-                        </p>
-                      )}
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <div>
-                      <label
-                        htmlFor="task-start"
-                        className="block text-[11px] font-bold text-taupe mb-1"
-                      >
-                        Hora de inicio
-                      </label>
-                      <select
-                        id="task-start"
-                        value={startTime}
-                        onChange={(e) => handleStartTimeChange(e.target.value)}
-                        className="w-full rounded-xl border border-sand bg-white px-3 py-2 text-xs text-espresso tabular-nums focus:border-solar focus:outline-none"
-                      >
-                        {START_OPTIONS.map((opt) => (
-                          <option key={opt} value={opt}>
-                            {opt}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="task-end"
-                        className="block text-[11px] font-bold text-taupe mb-1"
-                      >
-                        Hora de finalización
-                      </label>
-                      <select
-                        id="task-end"
-                        value={endTime}
-                        onChange={(e) => setEndTime(e.target.value)}
-                        className="w-full rounded-xl border border-sand bg-white px-3 py-2 text-xs text-espresso tabular-nums focus:border-solar focus:outline-none"
-                      >
-                        {validEndOptions.map((opt) => (
-                          <option key={opt} value={opt}>
-                            {opt}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
+                <div className="pt-1">
+                  <QuickScheduleFields
+                    idPrefix="task"
+                    weekDays={weekDays}
+                    scheduledDate={scheduledDate}
+                    startTime={startTime}
+                    endTime={endTime}
+                    originalDate={editingTask?.scheduledDate ?? null}
+                    onDateChange={handleDateChange}
+                    onStartTimeChange={setStartTime}
+                    onEndTimeChange={setEndTime}
+                  />
 
                   {editingTask &&
                     taskType === 'single' &&
@@ -536,7 +456,7 @@ export function TaskFormModal({
                       <button
                         type="button"
                         onClick={() => setHasSchedule(false)}
-                        className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-taupe hover:text-rose-600"
+                        className="mt-3 inline-flex items-center gap-1.5 text-[11px] font-semibold text-taupe hover:text-rose-600"
                       >
                         <CalendarX2 className="h-3.5 w-3.5" />
                         Quitar del calendario y devolver a pendientes
@@ -559,6 +479,7 @@ export function TaskFormModal({
             <button
               type="submit"
               disabled={isSubmitting}
+              data-testid="task-modal-submit"
               className="rounded-full bg-solar px-5 py-2 text-xs font-bold text-white shadow-warmBtn hover:bg-solarDark disabled:opacity-60"
             >
               {isSubmitting

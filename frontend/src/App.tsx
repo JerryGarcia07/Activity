@@ -562,6 +562,7 @@ function AuthenticatedPlannerApp({
         isOpen={isTaskModalOpen}
         editingTask={editingTask}
         existingTasks={tasks}
+        weekDays={weekDays}
         isSubmitting={isMutating}
         onClose={() => setIsTaskModalOpen(false)}
         onCreate={async (payload) => {
@@ -580,6 +581,7 @@ function AuthenticatedPlannerApp({
 
       <ScheduleInstanceModal
         target={scheduleModalTarget}
+        weekDays={weekDays}
         isSubmitting={isMutating}
         onClose={() => setScheduleModalTarget(null)}
         onCreateSchedule={async (taskId, payload) => {

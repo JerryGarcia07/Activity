@@ -3,6 +3,7 @@ import { AlertCircle, Loader2, RefreshCw } from 'lucide-react';
 import { AuthScreen } from './components/auth/AuthScreen';
 import { AuthTransitionScreen } from './components/auth/AuthTransitionScreen';
 import { LandingPage } from './components/landing/LandingPage';
+import { NotFound } from './components/common/NotFound';
 import { SettingsView } from './components/settings/SettingsView';
 import { OnboardingTour } from './components/tour/OnboardingTour';
 import { WeeklyPlanner } from './components/calendar/WeeklyPlanner';
@@ -33,14 +34,17 @@ import {
   toIsoDateString,
 } from './utils/calendar';
 
-type AppRoute = '/' | '/login' | '/register' | '/app' | '/settings';
+type AppRoute = '/' | '/login' | '/register' | '/app' | '/settings' | '/404';
 
 function normalizeRoute(pathname: string): AppRoute {
-  if (pathname === '/login') return '/login';
-  if (pathname === '/register') return '/register';
-  if (pathname === '/settings') return '/settings';
-  if (pathname === '/app') return '/app';
-  return '/';
+  const clean =
+    pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+  if (clean === '/') return '/';
+  if (clean === '/login') return '/login';
+  if (clean === '/register') return '/register';
+  if (clean === '/settings') return '/settings';
+  if (clean === '/app') return '/app';
+  return '/404';
 }
 
 export function App() {
@@ -57,8 +61,12 @@ export function App() {
   const [route, setRoute] = useState<AppRoute>(() =>
     normalizeRoute(window.location.pathname)
   );
+  const [allowLandingForUser, setAllowLandingForUser] = useState(false);
 
   const navigate = useCallback((nextPath: AppRoute, replace = false) => {
+    if (nextPath !== '/') {
+      setAllowLandingForUser(false);
+    }
     const current = window.location.pathname;
     if (current !== nextPath) {
       if (replace) {
@@ -71,6 +79,11 @@ export function App() {
     window.scrollTo({ top: 0 });
   }, []);
 
+  const handleGoToLandingFromNotFound = useCallback(() => {
+    setAllowLandingForUser(true);
+    navigate('/');
+  }, [navigate]);
+
   useEffect(() => {
     const handlePopState = () => {
       setRoute(normalizeRoute(window.location.pathname));
@@ -82,8 +95,15 @@ export function App() {
   // Redirecciones automáticas según estado de autenticación (evitando parpadeo)
   useEffect(() => {
     if (isLoadingSession) return;
+    // Mantener la ruta actual intacta cuando es 404 para mostrar la vista personalizada
+    if (route === '/404') return;
 
-    if (user && route !== '/app' && route !== '/settings') {
+    if (
+      user &&
+      route !== '/app' &&
+      route !== '/settings' &&
+      !(route === '/' && allowLandingForUser)
+    ) {
       // Usar pushState tras autenticar para que el gestor de contraseñas de Chrome detecte la navegación al dashboard
       navigate('/app', !justAuthenticated);
     } else if (!user && (route === '/app' || route === '/settings')) {
@@ -91,15 +111,32 @@ export function App() {
     } else if (!user && window.location.pathname !== route) {
       window.history.replaceState({}, '', route);
     }
-  }, [user, isLoadingSession, route, justAuthenticated, navigate]);
+  }, [
+    user,
+    isLoadingSession,
+    route,
+    allowLandingForUser,
+    justAuthenticated,
+    navigate,
+  ]);
 
   const handleLogout = useCallback(() => {
+    setAllowLandingForUser(false);
     logout();
     navigate('/login', true);
   }, [logout, navigate]);
 
   if (isLoadingSession) {
     return <AuthTransitionScreen message="Verificando sesión..." />;
+  }
+
+  if (route === '/404') {
+    return (
+      <NotFound
+        onNavigate={(path) => navigate(path)}
+        onGoToLanding={handleGoToLandingFromNotFound}
+      />
+    );
   }
 
   if (!user) {
@@ -125,6 +162,10 @@ export function App() {
         />
       );
     }
+    return <LandingPage onNavigate={(path) => navigate(path)} />;
+  }
+
+  if (route === '/' && allowLandingForUser) {
     return <LandingPage onNavigate={(path) => navigate(path)} />;
   }
 

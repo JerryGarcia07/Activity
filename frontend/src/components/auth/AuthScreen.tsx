@@ -3,7 +3,6 @@ import { CredentialResponse, GoogleLogin } from '@react-oauth/google';
 import {
   AlertCircle,
   ArrowLeft,
-  CalendarDays,
   Eye,
   EyeOff,
   Loader2,
@@ -11,6 +10,7 @@ import {
   Mail,
   User,
 } from 'lucide-react';
+import logoFull from '../../assets/logo-full.png';
 import { LAST_EMAIL_STORAGE_KEY } from '../../api/httpClient';
 import { useAuth } from '../../context/AuthContext';
 
@@ -194,14 +194,13 @@ export function AuthScreen({
         )}
 
         {/* Marca Planifica */}
-        <div className="flex flex-col items-center text-center mb-7">
-          <div className="flex h-14 w-14 items-center justify-center rounded-[18px] bg-gradient-to-br from-solar to-pinkPop text-white shadow-warmBtn mb-3.5">
-            <CalendarDays className="h-7 w-7" />
-          </div>
-          <h1 className="font-display text-3xl tracking-tight text-espresso">
-            Planifica
-          </h1>
-          <p className="mt-1 text-sm sm:text-[15px] font-medium text-taupe">
+        <div className="flex flex-col items-center text-center mb-6">
+          <img
+            src={logoFull}
+            alt="Planifica — Organiza tu semana"
+            className="h-14 sm:h-16 w-auto max-w-[260px] object-contain mb-2"
+          />
+          <p className="text-sm sm:text-[15px] font-medium text-taupe">
             Organiza tu semana con{' '}
             <span className="font-script text-2xl font-bold text-solar align-baseline">
               claridad y enfoque

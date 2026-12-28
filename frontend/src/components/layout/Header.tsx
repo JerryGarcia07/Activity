@@ -6,6 +6,7 @@ import {
   Menu,
   Plus,
 } from 'lucide-react';
+import logoIcon from '../../assets/logo-icon.png';
 import { ActiveSection } from '../../types/task';
 
 interface HeaderProps {
@@ -47,6 +48,12 @@ export function Header({
           >
             <Menu className="h-4 w-4" />
           </button>
+
+          <img
+            src={logoIcon}
+            alt="Planifica"
+            className="lg:hidden h-7 w-7 shrink-0 object-contain"
+          />
 
           <div className="min-w-0">
             <div className="flex items-center gap-2">

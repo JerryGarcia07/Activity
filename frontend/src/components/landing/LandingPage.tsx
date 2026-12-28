@@ -1,4 +1,5 @@
 import { CSSProperties, FormEvent, useEffect, useRef, useState } from 'react';
+import logoFull from '../../assets/logo-full.png';
 
 interface LandingPageProps {
   onNavigate: (path: '/login' | '/register') => void;
@@ -255,27 +256,12 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-20">
             {/* Logo */}
-            <a href="#vista-previa" className="flex items-center gap-3 group">
-              <div className="w-10 h-10 rounded-2xl bg-solar text-surface flex items-center justify-center shadow-pill group-hover:scale-105 transition-transform">
-                <svg
-                  className="w-5 h-5"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  viewBox="0 0 24 24"
-                >
-                  <rect x="3" y="4" width="18" height="18" rx="4" />
-                  <path d="M16 2v4M8 2v4M3 10h18" strokeLinecap="round" />
-                  <path
-                    d="M9 15l2 2 4-4"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </div>
-              <span className="font-display text-xl tracking-tight text-solar">
-                PLANIFICA
-              </span>
+            <a href="#vista-previa" className="flex items-center shrink-0 group">
+              <img
+                src={logoFull}
+                alt="Planifica — Organiza tu semana"
+                className="h-9 sm:h-11 w-auto max-w-[180px] object-contain group-hover:scale-[1.02] transition-transform"
+              />
             </a>
 
             {/* Navegación Desktop */}
@@ -1279,22 +1265,16 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
       ========================================================= */}
       <footer className="border-t border-espresso/10 mt-8 py-10 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-6">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-xl bg-solar text-surface flex items-center justify-center">
-              <svg
-                className="w-4 h-4"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                viewBox="0 0 24 24"
-              >
-                <rect x="3" y="4" width="18" height="18" rx="4" />
-                <path d="M16 2v4M8 2v4M3 10h18" strokeLinecap="round" />
-              </svg>
-            </div>
-            <span className="font-bold text-espresso">Planifica</span>
-            <span className="text-cocoa/60">·</span>
-            <span className="text-sm text-cocoa">Gestor semanal de tareas</span>
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
+            <img
+              src={logoFull}
+              alt="Planifica — Organiza tu semana"
+              className="h-8 sm:h-9 w-auto object-contain"
+            />
+            <span className="text-cocoa/60 hidden sm:inline">·</span>
+            <span className="text-xs sm:text-sm text-cocoa">
+              Gestor semanal de tareas
+            </span>
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-6 text-sm font-semibold text-cocoa">

@@ -1,4 +1,5 @@
-import { CalendarDays, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
+import logoIcon from '../../assets/logo-icon.png';
 
 interface AuthTransitionScreenProps {
   message: string;
@@ -28,12 +29,14 @@ export function AuthTransitionScreen({
       <div className="relative flex items-center justify-center">
         <span
           aria-hidden="true"
-          className="absolute h-16 w-16 rounded-2xl bg-pinkPop/35 animate-ping"
+          className="absolute h-16 w-16 rounded-2xl bg-pinkPop/30 animate-ping"
           style={{ animationDuration: '1.8s' }}
         />
-        <div className="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-solar to-pinkPop text-white shadow-warmBtn">
-          <CalendarDays className="h-6 w-6" />
-        </div>
+        <img
+          src={logoIcon}
+          alt="Planifica"
+          className="relative h-14 w-14 object-contain drop-shadow-sm"
+        />
       </div>
 
       <div className="text-center space-y-1">

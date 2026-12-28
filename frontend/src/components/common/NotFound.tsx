@@ -1,4 +1,5 @@
 import { ArrowLeft, CalendarDays, Compass, Home } from 'lucide-react';
+import logoFull from '../../assets/logo-full.png';
 import { useAuth } from '../../context/AuthContext';
 
 interface NotFoundProps {
@@ -51,13 +52,12 @@ export function NotFound({ onNavigate, onGoToLanding }: NotFoundProps) {
 
       <div className="relative z-10 w-full max-w-md animate-view-enter">
         {/* Marca Planifica */}
-        <div className="flex items-center justify-center gap-2.5 mb-6">
-          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-solar to-pinkPop text-white shadow-warmBtn">
-            <CalendarDays className="h-5 w-5" />
-          </div>
-          <span className="font-display text-xl tracking-tight text-espresso">
-            Planifica
-          </span>
+        <div className="flex items-center justify-center mb-6">
+          <img
+            src={logoFull}
+            alt="Planifica — Organiza tu semana"
+            className="h-10 sm:h-12 w-auto max-w-[220px] object-contain"
+          />
         </div>
 
         {/* Tarjeta centrada */}

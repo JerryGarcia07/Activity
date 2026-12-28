@@ -10,6 +10,7 @@ import {
   Settings,
   X,
 } from 'lucide-react';
+import logoIcon from '../../assets/logo-icon.png';
 import { AuthUser } from '../../types/auth';
 import { ActiveSection, Task, TaskScheduleInstance } from '../../types/task';
 
@@ -75,10 +76,12 @@ export function Sidebar({
     <div className="flex h-full flex-col justify-between bg-softCream border-r border-sand px-3.5 py-5">
       <div>
         <div className="flex items-center justify-between px-1.5 mb-7">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-solar to-pinkPop text-white shadow-warmBtn shrink-0">
-              <CalendarDays className="h-[18px] w-[18px]" />
-            </div>
+          <div className="flex items-center gap-2.5">
+            <img
+              src={logoIcon}
+              alt="Planifica"
+              className="h-9 w-9 shrink-0 object-contain drop-shadow-sm"
+            />
             <div>
               <span className="font-display text-[17px] tracking-tight text-espresso block leading-none">
                 Planifica

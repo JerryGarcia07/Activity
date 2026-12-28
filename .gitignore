@@ -9,8 +9,12 @@ build/
 
 # Variables de entorno y secretos
 .env
+frontend/.env
+backend/.env
 .env.*
 !.env.example
+!frontend/.env.example
+!backend/.env.example
 
 # Logs y cobertura de pruebas
 *.log

@@ -1,4 +1,5 @@
 import bcrypt from 'bcryptjs';
+import crypto from 'crypto';
 import { OAuth2Client } from 'google-auth-library';
 import jwt, { SignOptions } from 'jsonwebtoken';
 import { env } from '../../config/env';
@@ -6,14 +7,20 @@ import { AppError } from '../../middlewares/errorHandler';
 import { AuthRepository } from './auth.repository';
 import {
   AuthResult,
+  ForgotPasswordInput,
   GoogleAuthInput,
   JwtPayloadData,
   LoginInput,
   PublicUser,
   RegisterInput,
+  ResetPasswordInput,
 } from './auth.types';
+import { sendPasswordResetEmail } from './email.service';
 
 const SALT_ROUNDS = 10;
+const RESET_TOKEN_TTL_MS = 30 * 60 * 1000; // 30 minutos
+const FORGOT_PASSWORD_GENERIC_MESSAGE =
+  'Si el correo está registrado, te enviaremos un enlace para restablecer tu contraseña.';
 
 function requireJwtSecret(): string {
   if (!env.jwtSecret) {
@@ -221,5 +228,71 @@ export class AuthService {
       throw new AppError('Usuario no encontrado.', 404);
     }
     return user;
+  }
+
+  async requestPasswordReset(
+    input: ForgotPasswordInput
+  ): Promise<{ message: string }> {
+    const normalizedEmail = input.email.trim().toLowerCase();
+    const user = await this.repository.findByEmail(normalizedEmail);
+
+    // Responder siempre con mensaje genérico 200 OK para evitar enumeración de usuarios
+    if (!user || !user.passwordHash) {
+      return { message: FORGOT_PASSWORD_GENERIC_MESSAGE };
+    }
+
+    const rawToken = crypto.randomBytes(32).toString('hex');
+    const tokenHash = crypto
+      .createHash('sha256')
+      .update(rawToken)
+      .digest('hex');
+    const expiresAt = new Date(Date.now() + RESET_TOKEN_TTL_MS);
+
+    await this.repository.createPasswordResetToken({
+      userId: user.id,
+      tokenHash,
+      expiresAt,
+    });
+
+    const resetUrl = `${env.frontendUrl}/reset-password?token=${encodeURIComponent(rawToken)}`;
+
+    try {
+      await sendPasswordResetEmail({
+        to: user.email,
+        userName: user.name,
+        resetUrl,
+      });
+    } catch (error) {
+      // No filtrar errores del proveedor de correo al cliente ni confirmar existencia de cuenta
+      console.error('Error al enviar correo de recuperación:', error);
+    }
+
+    return { message: FORGOT_PASSWORD_GENERIC_MESSAGE };
+  }
+
+  async resetPassword(input: ResetPasswordInput): Promise<{ message: string }> {
+    const rawToken = input.token.trim();
+    const tokenHash = crypto
+      .createHash('sha256')
+      .update(rawToken)
+      .digest('hex');
+    const newPasswordHash = await bcrypt.hash(input.password, SALT_ROUNDS);
+
+    const updated = await this.repository.consumePasswordResetTokenAndUpdatePassword({
+      tokenHash,
+      passwordHash: newPasswordHash,
+    });
+
+    if (!updated) {
+      throw new AppError(
+        'El enlace de recuperación no es válido o ha expirado. Solicita uno nuevo.',
+        400
+      );
+    }
+
+    return {
+      message:
+        'Tu contraseña se actualizó correctamente. Ya puedes iniciar sesión.',
+    };
   }
 }

@@ -195,4 +195,99 @@ export class AuthRepository {
 
     return mapPublicUser(result.rows[0]);
   }
+
+  async createPasswordResetToken(input: {
+    userId: string;
+    tokenHash: string;
+    expiresAt: Date;
+  }): Promise<void> {
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query(
+        `
+        UPDATE password_reset_tokens
+        SET used_at = NOW()
+        WHERE user_id = $1 AND used_at IS NULL
+        `,
+        [input.userId]
+      );
+      await client.query(
+        `
+        INSERT INTO password_reset_tokens (user_id, token_hash, expires_at)
+        VALUES ($1, $2, $3)
+        `,
+        [input.userId, input.tokenHash, input.expiresAt]
+      );
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  async consumePasswordResetTokenAndUpdatePassword(input: {
+    tokenHash: string;
+    passwordHash: string;
+  }): Promise<boolean> {
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const tokenResult = await client.query<{
+        id: string;
+        user_id: string;
+        expires_at: Date | string;
+        used_at: Date | string | null;
+      }>(
+        `
+        SELECT id, user_id, expires_at, used_at
+        FROM password_reset_tokens
+        WHERE token_hash = $1
+        LIMIT 1
+        FOR UPDATE
+        `,
+        [input.tokenHash]
+      );
+
+      if (tokenResult.rowCount === 0) {
+        await client.query('ROLLBACK');
+        return false;
+      }
+
+      const row = tokenResult.rows[0];
+      const expiresAtMs = new Date(row.expires_at).getTime();
+      if (row.used_at !== null || Number.isNaN(expiresAtMs) || expiresAtMs <= Date.now()) {
+        await client.query('ROLLBACK');
+        return false;
+      }
+
+      await client.query(
+        `
+        UPDATE users
+        SET password_hash = $1
+        WHERE id = $2
+        `,
+        [input.passwordHash, row.user_id]
+      );
+
+      await client.query(
+        `
+        UPDATE password_reset_tokens
+        SET used_at = NOW()
+        WHERE user_id = $1 AND used_at IS NULL
+        `,
+        [row.user_id]
+      );
+
+      await client.query('COMMIT');
+      return true;
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
 }

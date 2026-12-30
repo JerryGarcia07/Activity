@@ -14,6 +14,11 @@ export const env = {
       : ''),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '30d',
   googleClientId: (process.env.GOOGLE_CLIENT_ID || '').trim(),
+  resendApiKey: (process.env.RESEND_API_KEY || '').trim(),
+  emailFrom: (process.env.EMAIL_FROM || 'Planifica <onboarding@resend.dev>').trim(),
+  frontendUrl: (process.env.FRONTEND_URL || 'http://localhost:5173')
+    .trim()
+    .replace(/\/+$/, ''),
   db: {
     host: process.env.DB_HOST || 'localhost',
     port: Number(process.env.DB_PORT || 5432),

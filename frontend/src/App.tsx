@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertCircle, Loader2, RefreshCw } from 'lucide-react';
 import { AuthScreen } from './components/auth/AuthScreen';
 import { AuthTransitionScreen } from './components/auth/AuthTransitionScreen';
+import { ForgotPasswordPage } from './components/auth/ForgotPasswordPage';
+import { ResetPasswordPage } from './components/auth/ResetPasswordPage';
 import { LandingPage } from './components/landing/LandingPage';
 import { NotFound } from './components/common/NotFound';
 import { SettingsView } from './components/settings/SettingsView';
@@ -34,7 +36,15 @@ import {
   toIsoDateString,
 } from './utils/calendar';
 
-type AppRoute = '/' | '/login' | '/register' | '/app' | '/settings' | '/404';
+type AppRoute =
+  | '/'
+  | '/login'
+  | '/register'
+  | '/forgot-password'
+  | '/reset-password'
+  | '/app'
+  | '/settings'
+  | '/404';
 
 function normalizeRoute(pathname: string): AppRoute {
   const clean =
@@ -42,6 +52,8 @@ function normalizeRoute(pathname: string): AppRoute {
   if (clean === '/') return '/';
   if (clean === '/login') return '/login';
   if (clean === '/register') return '/register';
+  if (clean === '/forgot-password') return '/forgot-password';
+  if (clean === '/reset-password') return '/reset-password';
   if (clean === '/settings') return '/settings';
   if (clean === '/app') return '/app';
   return '/404';
@@ -95,8 +107,14 @@ export function App() {
   // Redirecciones automáticas según estado de autenticación (evitando parpadeo)
   useEffect(() => {
     if (isLoadingSession) return;
-    // Mantener la ruta actual intacta cuando es 404 para mostrar la vista personalizada
-    if (route === '/404') return;
+    // Mantener la ruta actual intacta en 404 y en el flujo de recuperación de contraseña
+    if (
+      route === '/404' ||
+      route === '/forgot-password' ||
+      route === '/reset-password'
+    ) {
+      return;
+    }
 
     if (
       user &&
@@ -130,6 +148,21 @@ export function App() {
     return <AuthTransitionScreen message="Verificando sesión..." />;
   }
 
+  if (route === '/forgot-password') {
+    return (
+      <ForgotPasswordPage onBackToLogin={() => navigate('/login')} />
+    );
+  }
+
+  if (route === '/reset-password') {
+    return (
+      <ResetPasswordPage
+        onGoToLogin={() => navigate('/login')}
+        onRequestNewLink={() => navigate('/forgot-password')}
+      />
+    );
+  }
+
   if (route === '/404') {
     return (
       <NotFound
@@ -148,6 +181,7 @@ export function App() {
             navigate(nextMode === 'login' ? '/login' : '/register', true)
           }
           onBackToLanding={() => navigate('/')}
+          onForgotPassword={() => navigate('/forgot-password')}
         />
       );
     }
@@ -159,6 +193,7 @@ export function App() {
             navigate(nextMode === 'login' ? '/login' : '/register', true)
           }
           onBackToLanding={() => navigate('/')}
+          onForgotPassword={() => navigate('/forgot-password')}
         />
       );
     }

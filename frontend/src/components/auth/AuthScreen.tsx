@@ -20,6 +20,7 @@ interface AuthScreenProps {
   initialMode?: AuthMode;
   onModeChange?: (mode: AuthMode) => void;
   onBackToLanding?: () => void;
+  onForgotPassword?: () => void;
 }
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -51,6 +52,7 @@ export function AuthScreen({
   initialMode = 'login',
   onModeChange,
   onBackToLanding,
+  onForgotPassword,
 }: AuthScreenProps) {
   const { login, register, loginWithGoogle, isAuthenticating } = useAuth();
   const [mode, setMode] = useState<AuthMode>(initialMode);
@@ -314,12 +316,24 @@ export function AuthScreen({
             </div>
 
             <div>
-              <label
-                htmlFor="password"
-                className="block text-xs font-bold text-espresso mb-1.5"
-              >
-                Contraseña
-              </label>
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <label
+                  htmlFor="password"
+                  className="block text-xs font-bold text-espresso"
+                >
+                  Contraseña
+                </label>
+                {mode === 'login' && onForgotPassword && (
+                  <button
+                    type="button"
+                    data-testid="forgot-password-link"
+                    onClick={onForgotPassword}
+                    className="text-xs font-bold text-solar hover:text-solarDark transition-colors"
+                  >
+                    ¿Olvidaste tu contraseña?
+                  </button>
+                )}
+              </div>
               <div className="relative">
                 <Lock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
                 <input

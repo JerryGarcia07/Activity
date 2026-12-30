@@ -1,7 +1,13 @@
 import { NextFunction, Request, Response } from 'express';
 import { AppError } from '../../middlewares/errorHandler';
 import { AuthService } from './auth.service';
-import { googleAuthSchema, loginSchema, registerSchema } from './auth.validation';
+import {
+  forgotPasswordSchema,
+  googleAuthSchema,
+  loginSchema,
+  registerSchema,
+  resetPasswordSchema,
+} from './auth.validation';
 
 export class AuthController {
   constructor(private readonly service = new AuthService()) {}
@@ -75,6 +81,34 @@ export class AuthController {
       }
       const user = await this.service.markTourCompleted(req.user.id);
       res.status(200).json({ user });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  forgotPassword = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const payload = forgotPasswordSchema.parse(req.body);
+      const result = await this.service.requestPasswordReset(payload);
+      res.status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  resetPassword = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const payload = resetPasswordSchema.parse(req.body);
+      const result = await this.service.resetPassword(payload);
+      res.status(200).json(result);
     } catch (error) {
       next(error);
     }

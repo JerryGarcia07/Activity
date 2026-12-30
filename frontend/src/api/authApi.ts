@@ -43,4 +43,23 @@ export const authApi = {
       method: 'PATCH',
     });
   },
+
+  forgotPassword(payload: { email: string }): Promise<{ message: string }> {
+    return apiRequest<{ message: string }>('/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+      skipAuth: true,
+    });
+  },
+
+  resetPassword(payload: {
+    token: string;
+    password: string;
+  }): Promise<{ message: string }> {
+    return apiRequest<{ message: string }>('/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+      skipAuth: true,
+    });
+  },
 };

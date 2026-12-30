@@ -38,3 +38,22 @@ export const googleAuthSchema = z.object({
     .min(1, 'El token de verificación de Google es inválido.'),
   rememberMe: z.boolean().optional(),
 });
+
+export const forgotPasswordSchema = z.object({
+  email: z
+    .string({ required_error: 'El correo electrónico es obligatorio.' })
+    .trim()
+    .toLowerCase()
+    .email('Ingresa un correo electrónico válido.'),
+});
+
+export const resetPasswordSchema = z.object({
+  token: z
+    .string({ required_error: 'Falta el token de recuperación.' })
+    .trim()
+    .min(1, 'El enlace de recuperación no es válido.'),
+  password: z
+    .string({ required_error: 'La nueva contraseña es obligatoria.' })
+    .min(6, 'La nueva contraseña debe tener al menos 6 caracteres.')
+    .max(128, 'La nueva contraseña no puede superar los 128 caracteres.'),
+});

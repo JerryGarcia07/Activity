@@ -42,3 +42,12 @@ export interface JwtPayloadData {
   sub: string;
   email: string;
 }
+
+export interface ForgotPasswordInput {
+  email: string;
+}
+
+export interface ResetPasswordInput {
+  token: string;
+  password: string;
+}
